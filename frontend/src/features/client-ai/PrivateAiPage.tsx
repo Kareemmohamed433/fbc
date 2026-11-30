@@ -1,0 +1,541 @@
+import React, { useState, useEffect, useRef } from 'react';
+import {
+  Sparkles,
+  Send,
+  Plus,
+  Trash2,
+  FileText,
+  Clock,
+  ShieldCheck,
+  AlertCircle,
+  ExternalLink,
+  ChevronLeft,
+  ChevronRight,
+  RotateCcw,
+  BookOpen,
+  CheckCircle2,
+  Lock,
+  Layers
+} from 'lucide-react';
+import { clientAiApi } from '../../services/api';
+import { useAuth } from '../../contexts/AuthContext';
+
+interface PrivateAiPageProps {
+  onNavigate?: (page: string) => void;
+  selectedReportId?: string;
+}
+
+const STARTER_PROMPTS = [
+  'ما أهم المشكلات التي اكتشفها التقرير؟',
+  'ما أهم فرص النمو لشركتي؟',
+  'ما أولويات التحسين التي تنصحني بها؟',
+  'اشرح لي هذه التوصية بالتفصيل.',
+  'ما المؤشرات المالية والتشغيلية التي يجب أن أتابعها؟',
+  'كيف أبدأ في تنفيذ خطة التحسين في أول 30 يوماً؟'
+];
+
+export const PrivateAiPage: React.FC<PrivateAiPageProps> = ({ onNavigate, selectedReportId }) => {
+  const { user } = useAuth();
+  const [statusData, setStatusData] = useState<any>(null);
+  const [isLoadingStatus, setIsLoadingStatus] = useState<boolean>(true);
+
+  // Conversations & Chat
+  const [conversations, setConversations] = useState<any[]>([]);
+  const [activeConvId, setActiveConvId] = useState<string | null>(null);
+  const [activeConv, setActiveConv] = useState<any>(null);
+  const [messages, setMessages] = useState<any[]>([]);
+  const [inputMessage, setInputMessage] = useState<string>('');
+  const [isSending, setIsSending] = useState<boolean>(false);
+  const [selectedReportFilter, setSelectedReportFilter] = useState<string>(selectedReportId || '');
+  
+  // Source Preview Modal
+  const [activeSource, setActiveSource] = useState<any>(null);
+
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    fetchStatus();
+  }, []);
+
+  const fetchStatus = async () => {
+    try {
+      setIsLoadingStatus(true);
+      const res = await clientAiApi.getStatus();
+      setStatusData(res);
+      if (res.available) {
+        fetchConversations();
+      }
+    } catch (err) {
+      console.error('Failed to fetch private AI status', err);
+    } finally {
+      setIsLoadingStatus(false);
+    }
+  };
+
+  const fetchConversations = async () => {
+    try {
+      const res = await clientAiApi.getConversations();
+      const list = res.conversations || [];
+      setConversations(list);
+      if (list.length > 0) {
+        loadConversation(list[0].id);
+      } else {
+        handleNewConversation();
+      }
+    } catch (err) {
+      console.error('Failed to load conversations', err);
+    }
+  };
+
+  const loadConversation = async (convId: string) => {
+    try {
+      setActiveConvId(convId);
+      const res = await clientAiApi.getConversation(convId);
+      setActiveConv(res.conversation);
+      setMessages(res.conversation?.messages || []);
+      if (res.conversation?.reportId) {
+        setSelectedReportFilter(res.conversation.reportId);
+      }
+    } catch (err) {
+      console.error('Failed to load conversation details', err);
+    }
+  };
+
+  const handleNewConversation = async () => {
+    try {
+      const title = `جلسة استشارية (${new Date().toLocaleDateString('ar-EG')})`;
+      const res = await clientAiApi.createConversation({
+        title,
+        reportId: selectedReportFilter || undefined
+      });
+      const newConv = res.conversation;
+      setConversations(prev => [newConv, ...prev]);
+      setActiveConvId(newConv.id);
+      setActiveConv(newConv);
+      setMessages([]);
+    } catch (err) {
+      console.error('Failed to create new conversation', err);
+    }
+  };
+
+  const handleDeleteConversation = async (convId: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (!window.confirm('هل أنت متأكد من حذف هذه الجلسة الاستشارية؟')) return;
+    try {
+      await clientAiApi.deleteConversation(convId);
+      const remaining = conversations.filter(c => c.id !== convId);
+      setConversations(remaining);
+      if (activeConvId === convId) {
+        if (remaining.length > 0) {
+          loadConversation(remaining[0].id);
+        } else {
+          setActiveConvId(null);
+          setActiveConv(null);
+          setMessages([]);
+        }
+      }
+    } catch (err) {
+      alert('فشل حذف المحادثة');
+    }
+  };
+
+  const handleClearMessages = async () => {
+    if (!activeConvId || !window.confirm('هل ترغب في مسح رسائل هذه الجلسة والبدء من جديد؟')) return;
+    try {
+      await clientAiApi.clearConversation(activeConvId);
+      setMessages([]);
+    } catch (err) {
+      alert('فشل مسح المحادثة');
+    }
+  };
+
+  const handleSendMessage = async (textToSend?: string) => {
+    const text = textToSend || inputMessage;
+    if (!text || !text.trim() || isSending) return;
+
+    let convId = activeConvId;
+    if (!convId) {
+      // Create first
+      const res = await clientAiApi.createConversation({
+        title: text.slice(0, 30),
+        reportId: selectedReportFilter || undefined
+      });
+      convId = res.conversation.id;
+      setActiveConvId(convId);
+      setActiveConv(res.conversation);
+      setConversations(prev => [res.conversation, ...prev]);
+    }
+
+    const optimisticUserMsg = {
+      id: `temp_${Date.now()}`,
+      role: 'user',
+      content: text,
+      createdAt: new Date().toISOString()
+    };
+    setMessages(prev => [...prev, optimisticUserMsg]);
+    setInputMessage('');
+    setIsSending(true);
+
+    try {
+      const res = await clientAiApi.sendMessage(convId, text);
+      setMessages(prev => [...prev, res.message]);
+      fetchConversations(); // refresh title if updated
+    } catch (err: any) {
+      alert(err.message || 'فشل إرسال السؤال للمستشار الذكي');
+    } finally {
+      setIsSending(false);
+    }
+  };
+
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages, isSending]);
+
+  if (isLoadingStatus) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[450px]">
+        <div className="w-10 h-10 border-2 border-[#C6A15B] border-t-transparent rounded-full animate-spin mb-4" />
+        <p className="text-sm font-mono text-[#C6A15B]">جاري تهيئة بيئة المستشار الخاص والتحقق من التراخيص المشفرة...</p>
+      </div>
+    );
+  }
+
+  // Locked State if no approved reports
+  if (!statusData?.available) {
+    return (
+      <div className="rounded-3xl p-8 sm:p-12 bg-[#141414] border border-[#252525] text-center max-w-2xl mx-auto my-8 space-y-6 animate-fade-in shadow-2xl">
+        <div className="w-20 h-20 rounded-3xl bg-[#C6A15B]/10 border border-[#C6A15B]/20 text-[#C6A15B] flex items-center justify-center mx-auto shadow-inner">
+          <Lock className="w-10 h-10 text-[#C6A15B]" />
+        </div>
+
+        <div className="space-y-2">
+          <span className="text-xs font-mono uppercase tracking-widest text-[#C6A15B]">
+            PRIVATE BUSINESS CONSULTANT • MULTI-TENANT ISOLATED
+          </span>
+          <h2 className="text-2xl font-extrabold text-white font-heading">
+            مستشارك الذكي بانتظار اعتماد التقرير التشخيصي
+          </h2>
+          <p className="text-sm text-neutral-400 leading-relaxed max-w-lg mx-auto">
+            حرصاً على أعلى درجات الدقة والخصوصية، يتم ربط المستشار الذكي الخاص بشركتك حصرياً بالبيانات المعتمدة الواردة في تقرير الفحص التشخيصي المعتمد من قبل خبراء F.B.C.
+          </p>
+        </div>
+
+        <div className="p-4 rounded-2xl bg-[#0D0D0D] border border-[#222] text-xs text-neutral-300 text-start space-y-2">
+          <div className="flex items-center gap-2 font-bold text-[#C6A15B]">
+            <ShieldCheck className="w-4 h-4 text-emerald-400" />
+            <span>معايير أمان بيانات شركتك:</span>
+          </div>
+          <p className="text-[11px] text-neutral-400 leading-relaxed">
+            • نموذج استرجاع مشفر (Scoped RAG) يمنع وصول أي عميل آخر لتقاريرك.<br />
+            • لا يتم تدريب النماذج العامة على أسرار شركتك أو بياناتك المالية.<br />
+            • يتم تفعيل المستشار فوراً وبشكل تلقائي بمجرد اعتماد المستشار المسؤول للتقرير.
+          </p>
+        </div>
+
+        <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
+          {onNavigate && (
+            <button
+              onClick={() => onNavigate('tracking')}
+              className="px-6 py-3 rounded-xl bg-[#C6A15B] hover:bg-[#dfba73] text-black font-bold text-xs transition-all shadow-md"
+            >
+              متابعة حالة الفحص التشخيصي
+            </button>
+          )}
+          {onNavigate && (
+            <button
+              onClick={() => onNavigate('reports')}
+              className="px-6 py-3 rounded-xl bg-[#202020] hover:bg-[#282828] text-white font-semibold text-xs transition-all border border-[#333]"
+            >
+              الانتقال إلى تقاريري
+            </button>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="h-[calc(100vh-140px)] min-h-[580px] flex flex-col md:flex-row rounded-3xl bg-[#121212] border border-[#242424] overflow-hidden shadow-2xl animate-fade-in text-xs">
+      {/* 1. Sidebar: Sessions & Report Scoping */}
+      <div className="w-full md:w-80 bg-[#161616] border-b md:border-b-0 md:border-l border-[#242424] flex flex-col shrink-0">
+        {/* Header */}
+        <div className="p-4 border-b border-[#242424] space-y-3">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <div className="w-7 h-7 rounded-lg bg-[#C6A15B]/15 text-[#C6A15B] flex items-center justify-center">
+                <Sparkles className="w-4 h-4" />
+              </div>
+              <span className="font-bold text-white text-sm font-heading">مستشارك الذكي</span>
+            </div>
+            <button
+              type="button"
+              onClick={handleNewConversation}
+              className="px-3 py-1.5 rounded-xl bg-[#C6A15B] hover:bg-[#dfba73] text-black font-bold flex items-center gap-1 shadow-sm transition-all"
+              title="بدء جلسة استشارية جديدة"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>جلسة جديدة</span>
+            </button>
+          </div>
+
+          {/* Report Scope Selector */}
+          <div>
+            <label className="text-[11px] text-neutral-400 block mb-1 font-mono">نطاق التقرير المعتمد:</label>
+            <select
+              value={selectedReportFilter}
+              onChange={(e) => setSelectedReportFilter(e.target.value)}
+              className="w-full bg-[#101010] border border-[#2D2D2D] text-white px-2.5 py-1.5 rounded-xl focus:outline-none focus:border-[#C6A15B] text-xs font-mono"
+            >
+              <option value="">كافة التقارير المعتمدة لشركتك ({statusData.approvedReportsCount})</option>
+              {statusData.reports?.map((r: any) => (
+                <option key={r.id} value={r.id}>
+                  {r.title} ({r.reportNumber})
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        {/* Conversations List */}
+        <div className="flex-1 overflow-y-auto p-3 space-y-1.5">
+          <span className="text-[10px] font-mono uppercase text-neutral-500 px-2 block mb-1">
+            سجل الجلسات الاستشارية
+          </span>
+          {conversations.length === 0 ? (
+            <div className="p-4 text-center text-neutral-500 italic">
+              لا توجد جلسات سابقة. انقر على «جلسة جديدة» للبدء.
+            </div>
+          ) : (
+            conversations.map((conv) => (
+              <div
+                key={conv.id}
+                onClick={() => loadConversation(conv.id)}
+                className={`p-2.5 rounded-xl cursor-pointer flex items-center justify-between group transition-all border ${
+                  activeConvId === conv.id
+                    ? 'bg-[#201D16] border-[#C6A15B]/50 text-white font-semibold'
+                    : 'bg-[#121212]/50 border-transparent hover:bg-[#1A1A1A] text-neutral-300'
+                }`}
+              >
+                <div className="min-w-0 flex-1 pl-2">
+                  <div className="truncate text-xs">{conv.title}</div>
+                  <div className="text-[10px] text-neutral-500 font-mono flex items-center gap-1.5 mt-0.5">
+                    <Clock className="w-2.5 h-2.5 text-[#C6A15B]" />
+                    <span>{conv.createdAt ? conv.createdAt.slice(0, 10) : 'اليوم'}</span>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={(e) => handleDeleteConversation(conv.id, e)}
+                  className="opacity-0 group-hover:opacity-100 p-1 text-neutral-500 hover:text-red-400 transition-opacity rounded"
+                  title="حذف الجلسة"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            ))
+          )}
+        </div>
+
+        {/* Security badge at bottom */}
+        <div className="p-3 border-t border-[#242424] bg-[#121212] flex items-center gap-2 text-[10px] text-neutral-400">
+          <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
+          <span className="truncate">محادثة معزولة ومحمية بالكامل لشركتك فقط</span>
+        </div>
+      </div>
+
+      {/* 2. Main Chat Area */}
+      <div className="flex-1 flex flex-col bg-[#0F0F0F] relative">
+        {/* Chat Header */}
+        <div className="px-5 py-3.5 border-b border-[#242424] bg-[#141414] flex items-center justify-between gap-4">
+          <div className="min-w-0">
+            <h3 className="font-bold text-white text-sm truncate font-heading flex items-center gap-2">
+              <span>{activeConv?.title || 'جلسة استشارية خاصة'}</span>
+              <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[#C6A15B]/15 text-[#C6A15B] border border-[#C6A15B]/30 shrink-0">
+                PRIVATE AI
+              </span>
+            </h3>
+            <p className="text-[11px] text-neutral-400 truncate">
+              مستشار الأعمال الاستراتيجي المرتبط بتقارير فحص شركة {user?.company?.companyName || user?.fullName}
+            </p>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={handleClearMessages}
+              disabled={messages.length === 0}
+              className="p-1.5 text-neutral-400 hover:text-white rounded-lg hover:bg-[#222] transition-colors disabled:opacity-30"
+              title="مسح رسائل هذه الجلسة"
+            >
+              <RotateCcw className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+
+        {/* Message Feed */}
+        <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4">
+          {messages.length === 0 ? (
+            <div className="h-full flex flex-col items-center justify-center max-w-lg mx-auto text-center space-y-5 my-auto">
+              <div className="w-14 h-14 rounded-2xl bg-[#C6A15B]/10 border border-[#C6A15B]/20 text-[#C6A15B] flex items-center justify-center shadow-inner">
+                <Sparkles className="w-7 h-7" />
+              </div>
+              <div className="space-y-1.5">
+                <h4 className="text-base font-bold text-white font-heading">
+                  مرحباً بك! أنا مستشارك الذكي الخاص
+                </h4>
+                <p className="text-xs text-neutral-400 leading-relaxed">
+                  يمكنك سؤالي عن نتائج تقريرك، مواضع تسرب الإيراد، التوصيات ذات الأولوية، أو كيفية البدء في خطة التنفيذ.
+                </p>
+              </div>
+
+              {/* Starter Prompt Chips */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 w-full pt-2">
+                {STARTER_PROMPTS.map((prompt, i) => (
+                  <button
+                    key={i}
+                    type="button"
+                    onClick={() => handleSendMessage(prompt)}
+                    className="p-2.5 rounded-xl bg-[#161616] border border-[#262626] hover:border-[#C6A15B]/60 text-neutral-300 hover:text-white text-xs text-start transition-all leading-normal"
+                  >
+                    «{prompt}»
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : (
+            messages.map((msg, idx) => (
+              <div
+                key={msg.id || idx}
+                className={`flex gap-3 ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
+              >
+                {msg.role !== 'user' && (
+                  <div className="w-8 h-8 rounded-xl bg-[#C6A15B]/20 text-[#C6A15B] border border-[#C6A15B]/30 flex items-center justify-center shrink-0 mt-0.5">
+                    <Sparkles className="w-4 h-4" />
+                  </div>
+                )}
+
+                <div
+                  className={`max-w-2xl rounded-2xl p-4 space-y-2.5 text-xs leading-relaxed ${
+                    msg.role === 'user'
+                      ? 'bg-[#24211A] border border-[#C6A15B]/40 text-white'
+                      : 'bg-[#181818] border border-[#282828] text-neutral-200'
+                  }`}
+                >
+                  <div className="whitespace-pre-line">{msg.content}</div>
+
+                  {/* Verified Sources Citations */}
+                  {msg.sources && msg.sources.length > 0 && (
+                    <div className="pt-2 border-t border-[#262626] space-y-1.5">
+                      <span className="text-[10px] text-[#C6A15B] font-mono block">
+                        المصادر المعتمدة من التقرير:
+                      </span>
+                      <div className="flex flex-wrap gap-1.5">
+                        {msg.sources.map((src: any, sIdx: number) => (
+                          <button
+                            key={sIdx}
+                            type="button"
+                            onClick={() => setActiveSource(src)}
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#101010] border border-[#303030] text-[10px] text-neutral-300 hover:text-[#C6A15B] hover:border-[#C6A15B]/50 transition-colors"
+                          >
+                            <BookOpen className="w-3 h-3 text-[#C6A15B]" />
+                            <span>صفحة {src.pageNumber}</span>
+                            {src.sectionTitle && <span className="opacity-60 truncate max-w-[100px]">({src.sectionTitle})</span>}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            ))
+          )}
+
+          {isSending && (
+            <div className="flex gap-3 justify-start">
+              <div className="w-8 h-8 rounded-xl bg-[#C6A15B]/20 text-[#C6A15B] border border-[#C6A15B]/30 flex items-center justify-center shrink-0">
+                <Sparkles className="w-4 h-4 animate-spin" />
+              </div>
+              <div className="p-3.5 rounded-2xl bg-[#181818] border border-[#282828] flex items-center gap-2 text-xs text-neutral-400">
+                <div className="w-2 h-2 rounded-full bg-[#C6A15B] animate-pulse" />
+                <span>جاري استرجاع فقرات التقرير وتوليد الإجابة الاستشارية المؤصلة...</span>
+              </div>
+            </div>
+          )}
+
+          <div ref={messagesEndRef} />
+        </div>
+
+        {/* Input Bar */}
+        <div className="p-3 sm:p-4 bg-[#141414] border-t border-[#242424]">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              handleSendMessage();
+            }}
+            className="flex items-center gap-2"
+          >
+            <input
+              type="text"
+              value={inputMessage}
+              onChange={(e) => setInputMessage(e.target.value)}
+              disabled={isSending}
+              placeholder="اطرح استفسارك الاستشاري حول التقرير وتوصيات التحسين..."
+              className="flex-1 bg-[#0A0A0A] border border-[#2E2E2E] rounded-xl px-4 py-3 text-white text-xs placeholder:text-neutral-500 focus:outline-none focus:border-[#C6A15B] transition-colors"
+            />
+            <button
+              type="submit"
+              disabled={isSending || !inputMessage.trim()}
+              className="p-3 rounded-xl bg-[#C6A15B] hover:bg-[#dfba73] text-black font-bold disabled:opacity-40 transition-all shrink-0"
+              title="إرسال"
+            >
+              <Send className="w-4 h-4" />
+            </button>
+          </form>
+        </div>
+      </div>
+
+      {/* Source Excerpt Modal */}
+      {activeSource && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fade-in text-xs">
+          <div className="bg-[#181818] border border-[#333] rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-2xl">
+            <div className="flex items-center justify-between border-b border-[#262626] pb-3">
+              <div className="flex items-center gap-2">
+                <BookOpen className="w-4 h-4 text-[#C6A15B]" />
+                <h4 className="font-bold text-white text-sm">
+                  المصدر المعتمد من التقرير (صفحة {activeSource.pageNumber})
+                </h4>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActiveSource(null)}
+                className="text-neutral-400 hover:text-white"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="space-y-2">
+              <div className="text-[11px] text-neutral-400 font-mono">
+                التقرير: <strong className="text-white">{activeSource.reportTitle}</strong>
+                {activeSource.sectionTitle && <span> • المحور: {activeSource.sectionTitle}</span>}
+              </div>
+              <div className="p-3.5 bg-[#101010] border border-[#222] rounded-xl text-neutral-300 leading-relaxed font-mono text-[11px] whitespace-pre-line">
+                {activeSource.excerpt}
+              </div>
+            </div>
+
+            <div className="flex justify-end pt-2">
+              <button
+                type="button"
+                onClick={() => setActiveSource(null)}
+                className="px-4 py-2 rounded-xl bg-[#222] hover:bg-[#333] text-neutral-200"
+              >
+                إغلاق
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

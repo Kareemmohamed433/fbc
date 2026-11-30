@@ -1,0 +1,81 @@
+
+# Dependencies
+node_modules/
+frontend/node_modules/
+backend/node_modules/
+
+# Build outputs
+dist/
+build/
+frontend/dist/
+frontend/build/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+backend/.env
+frontend/.env
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+env/
+
+# Databases
+*.db
+*.sqlite
+*.sqlite3
+instance/
+
+# Backups
+backend/storage/backups/
+*.backup
+*.backup.*
+*.bak
+
+# Private client data and generated reports
+backend/storage/
+backend/reports/
+backend/uploads/
+backend/instance/
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Extracted temporary files
+pdf_extracted*.txt
+
+# OS and IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+# Private application files
+backend/app/storage/
+backend/storage/
+backend/backups/
+backend/instance/
+backend/fbc.db
+
+# Internal documents
+quitiosns/FBC_V2_Internal_Guide.docx
+quitiosns/FBC_Assessment_Analysis_Report.pdf
+
+# SQLite database backups
+backend/*.db.backup*
+*.db.backup*
