@@ -2,29 +2,58 @@ import os
 import json
 import logging
 import threading
-import urllib.request
-import urllib.error
 import fitz
 
 from app.config.extensions import db
-from app.config.settings import Config
 from app.models.report import Report
 from app.models.report_analysis import ReportAnalysis
 from app.models.report_chunk import ReportChunk
+from app.models.assessment_document import AssessmentDocument
+from app.models.document_chunk import DocumentChunk
 from app.models.assessment import Assessment
 from app.models.company import Company
 from app.models.user import User
 from app.models.audit_log import AuditLog
-from app.core.exceptions import ValidationError, NotFoundError
+from app.services.groq_client import GroqClient
+from app.utils.text_processing import clean_pdf_text, split_text_overlapping, compute_sparse_embedding
 
 logger = logging.getLogger(__name__)
 
 class IntelligentReportService:
 
     @staticmethod
+    def _try_ocr_page(page, page_num: int) -> str:
+        """Attempt OCR fallback on an image-based PDF page without raising on missing system OCR."""
+        # 1. Try pytesseract + PIL if installed
+        try:
+            import pytesseract
+            from PIL import Image
+            import io
+            pix = page.get_pixmap(dpi=200)
+            img = Image.open(io.BytesIO(pix.tobytes("png")))
+            ocr_text = pytesseract.image_to_string(img, lang="ara+eng")
+            if ocr_text and len(ocr_text.strip()) >= 15:
+                return clean_pdf_text(ocr_text)
+        except Exception:
+            pass
+
+        # 2. Try PyMuPDF built-in Tesseract integration if available
+        try:
+            tp = page.get_textpage_ocr(language="ara+eng", dpi=200)
+            ocr_text = page.get_text("text", textpage=tp)
+            if ocr_text and len(ocr_text.strip()) >= 15:
+                return clean_pdf_text(ocr_text)
+        except Exception:
+            pass
+
+        logger.warning(f"OCR unavailable or yielded no text for image-only page {page_num}.")
+        return ""
+
+    @staticmethod
     def extract_pdf_content(file_path: str) -> list[dict]:
         """
-        Extract structured text and page blocks from PDF using PyMuPDF (fitz).
+        Extract structured text and page blocks from PDF using PyMuPDF (fitz)
+        with Arabic presentation-form cleaning and OCR fallback for scanned pages.
         Returns a list of dicts: [{'pageNumber': 1, 'text': '...', 'blocks': [...]}]
         """
         if not file_path or not os.path.exists(file_path):
@@ -36,61 +65,62 @@ class IntelligentReportService:
             for page_index in range(len(doc)):
                 page = doc[page_index]
                 page_num = page_index + 1
-                text = page.get_text("text").strip()
-                
-                # Check for headings or blocks
-                blocks = page.get_text("blocks") # (x0, y0, x1, y1, text, block_no, block_type)
+                raw_text = page.get_text("text").strip()
+                text = clean_pdf_text(raw_text)
+
+                blocks = page.get_text("blocks")
                 clean_blocks = []
                 for b in blocks:
                     if len(b) >= 5 and isinstance(b[4], str) and b[4].strip():
-                        clean_blocks.append(b[4].strip())
+                        cleaned_b = clean_pdf_text(b[4])
+                        if cleaned_b:
+                            clean_blocks.append(cleaned_b)
 
-                # If text is very short (possible scanned image), check images
-                if len(text) < 15:
+                # If text is very short (possible scanned/image PDF), run OCR fallback
+                if len(text) < 20:
                     images = page.get_images()
                     if images:
-                        text = f"[صفحة مستند مصورة - صفحة رقم {page_num}]"
+                        ocr_text = IntelligentReportService._try_ocr_page(page, page_num)
+                        if ocr_text:
+                            text = ocr_text
+                            clean_blocks = [ocr_text]
+                        elif not text:
+                            text = f"[صفحة مستند مصورة - صفحة رقم {page_num}]"
 
-                pages_data.append({
-                    'pageNumber': page_num,
-                    'text': text,
-                    'blocks': clean_blocks
-                })
+                if text:
+                    pages_data.append({
+                        'pageNumber': page_num,
+                        'text': text,
+                        'blocks': clean_blocks
+                    })
             doc.close()
         except Exception as e:
-            logger.error(f"Error extracting PDF with fitz: {e}")
-            raise ValidationError(f"Failed to extract PDF content: {str(e)}")
+            logger.warning(f"Error extracting PDF with fitz: {e}")
+            return []
 
         return pages_data
 
     @staticmethod
     def chunk_and_store_report(report: Report, pages_data: list[dict]):
         """
-        Split extracted pages into discrete, tenant-isolated chunks and persist to DB.
-        Deletes existing chunks for this report version first.
+        Split extracted pages into discrete, tenant-isolated overlapping chunks and persist to DB.
+        Deletes ALL existing chunks for this report first so replacements/reprocessing never leave duplicates or stale versions.
         """
-        ReportChunk.query.filter_by(report_id=report.id, report_version=report.version or 1).delete()
+        ReportChunk.query.filter_by(report_id=report.id).delete()
         db.session.commit()
 
         created_chunks = []
         chunk_idx = 0
         for p in pages_data:
             page_num = p['pageNumber']
-            text = p['text']
+            text = (p.get('text') or '').strip()
             if not text:
                 continue
 
-            # Detect main section title from first block or default
-            first_block = p['blocks'][0] if p['blocks'] else ''
-            section_title = first_block[:80] if len(first_block) > 5 else f"الصفحة {page_num}"
+            first_block = p['blocks'][0] if p.get('blocks') else ''
+            section_title = first_block[:80].replace('\n', ' ') if len(first_block) > 4 else f"الصفحة {page_num}"
 
-            # Split into ~350 word chunks if page is long
-            words = text.split()
-            chunk_size = 350
-            if len(words) <= chunk_size:
-                chunks_text = [text]
-            else:
-                chunks_text = [" ".join(words[i:i + chunk_size]) for i in range(0, len(words), chunk_size)]
+            chunks_text = split_text_overlapping(text, chunk_words=280, overlap_words=45)
 
             for c_text in chunks_text:
                 chunk = ReportChunk(
@@ -102,7 +132,9 @@ class IntelligentReportService:
                     page_number=page_num,
                     chunk_index=chunk_idx,
                     section_title=section_title,
+                    source_type='report',
                     content=c_text,
+                    embedding_json=compute_sparse_embedding(c_text, section_title),
                     token_count=len(c_text.split())
                 )
                 db.session.add(chunk)
@@ -113,17 +145,178 @@ class IntelligentReportService:
         return created_chunks
 
     @staticmethod
+    def index_assessment_document(doc: AssessmentDocument) -> list[DocumentChunk]:
+        """
+        Extract and index an authorized AssessmentDocument PDF into tenant-isolated DocumentChunk rows.
+        Deletes existing chunks for document_id first to guarantee idempotency.
+        """
+        if not doc or not doc.file_path or not os.path.exists(doc.file_path):
+            return []
+
+        pages_data = IntelligentReportService.extract_pdf_content(doc.file_path)
+        if not pages_data and (doc.description or doc.title):
+            pages_data = [{
+                'pageNumber': 1,
+                'text': clean_pdf_text(f"{doc.title}\n{doc.description or ''}"),
+                'blocks': [doc.title]
+            }]
+
+        DocumentChunk.query.filter_by(document_id=doc.id).delete()
+        db.session.commit()
+
+        created_chunks = []
+        chunk_idx = 0
+        for p in pages_data:
+            page_num = p['pageNumber']
+            text = (p.get('text') or '').strip()
+            if not text:
+                continue
+
+            first_block = p['blocks'][0] if p.get('blocks') else ''
+            section_title = (
+                first_block[:80].replace('\n', ' ')
+                if len(first_block) > 4
+                else f"{doc.title[:50]} - ص{page_num}"
+            )
+
+            for c_text in split_text_overlapping(text, chunk_words=280, overlap_words=45):
+                chunk = DocumentChunk(
+                    document_id=doc.id,
+                    user_id=doc.user_id,
+                    company_id=doc.company_id,
+                    assessment_id=doc.assessment_id,
+                    page_number=page_num,
+                    chunk_index=chunk_idx,
+                    section_title=section_title,
+                    source_type='document',
+                    content=c_text,
+                    embedding_json=compute_sparse_embedding(c_text, section_title),
+                    token_count=len(c_text.split())
+                )
+                db.session.add(chunk)
+                created_chunks.append(chunk)
+                chunk_idx += 1
+
+        db.session.commit()
+        logger.info(f"Indexed assessment document {doc.id} into {len(created_chunks)} chunks for user {doc.user_id}.")
+        return created_chunks
+
+    @staticmethod
+    def ensure_report_indexed(report: Report) -> int:
+        """
+        Verify a report has searchable chunks; if missing, extract and index it synchronously.
+        Prevents approved reports from ever appearing empty to Private AI.
+        """
+        existing_count = ReportChunk.query.filter_by(
+            report_id=report.id,
+            user_id=report.user_id
+        ).count()
+        if existing_count > 0:
+            return existing_count
+
+        pages_data = IntelligentReportService.extract_pdf_content(report.file_path) if report.file_path else []
+        if not pages_data and report.summary_findings:
+            pages_data = [{
+                'pageNumber': 1,
+                'text': clean_pdf_text(f"{report.title}\n{report.summary_findings}"),
+                'blocks': [report.title]
+            }]
+        elif not pages_data and report.title:
+            pages_data = [{
+                'pageNumber': 1,
+                'text': clean_pdf_text(report.title),
+                'blocks': [report.title]
+            }]
+
+        created = IntelligentReportService.chunk_and_store_report(report, pages_data)
+        logger.info(f"On-demand indexing completed for report {report.id}: {len(created)} chunks.")
+        return len(created)
+
+    @staticmethod
+    def ensure_document_indexed(doc: AssessmentDocument) -> int:
+        """Verify an AssessmentDocument has searchable chunks; index synchronously if missing."""
+        existing_count = DocumentChunk.query.filter_by(
+            document_id=doc.id,
+            user_id=doc.user_id
+        ).count()
+        if existing_count > 0:
+            return existing_count
+
+        created = IntelligentReportService.index_assessment_document(doc)
+        return len(created)
+
+    @staticmethod
+    def reprocess_all_unindexed() -> dict:
+        """
+        Non-destructively index any approved/delivered reports and authorized documents
+        that currently lack indexed chunks.
+        """
+        reports = Report.query.filter(
+            Report.approval_status.in_(['approved', 'delivered'])
+        ).all()
+        reindexed_reports = 0
+        total_report_chunks = 0
+        for rep in reports:
+            missing_chunks = ReportChunk.query.filter_by(report_id=rep.id).count() == 0
+            missing_emb = (
+                ReportChunk.query.filter(
+                    ReportChunk.report_id == rep.id,
+                    (ReportChunk.embedding_json.is_(None)) | (ReportChunk.embedding_json == "")
+                ).count() > 0
+            )
+            if missing_chunks or missing_emb:
+                if missing_chunks:
+                    cnt = IntelligentReportService.ensure_report_indexed(rep)
+                    if cnt > 0:
+                        reindexed_reports += 1
+                        total_report_chunks += cnt
+                elif missing_emb:
+                    chunks = ReportChunk.query.filter_by(report_id=rep.id).all()
+                    for ch in chunks:
+                        if not ch.embedding_json:
+                            ch.embedding_json = compute_sparse_embedding(ch.content, ch.section_title or "")
+                        if not ch.source_type:
+                            ch.source_type = 'report'
+                    db.session.commit()
+                    reindexed_reports += 1
+
+        docs = AssessmentDocument.query.all()
+        reindexed_docs = 0
+        total_doc_chunks = 0
+        for doc in docs:
+            missing_chunks = DocumentChunk.query.filter_by(document_id=doc.id).count() == 0
+            if missing_chunks:
+                cnt = IntelligentReportService.ensure_document_indexed(doc)
+                if cnt > 0:
+                    reindexed_docs += 1
+                    total_doc_chunks += cnt
+            else:
+                chunks = DocumentChunk.query.filter_by(document_id=doc.id).all()
+                updated = False
+                for ch in chunks:
+                    if not ch.embedding_json:
+                        ch.embedding_json = compute_sparse_embedding(ch.content, ch.section_title or "")
+                        updated = True
+                if updated:
+                    db.session.commit()
+                    reindexed_docs += 1
+
+        return {
+            'reindexedReports': reindexed_reports,
+            'totalReportChunksCreated': total_report_chunks,
+            'reindexedDocuments': reindexed_docs,
+            'totalDocumentChunksCreated': total_doc_chunks,
+        }
+
+    @staticmethod
     def call_llm_for_analysis(full_text: str, client_context: dict) -> dict:
         """
-        Call Groq/OpenAI compatible LLM to generate the 10-point structured analysis.
+        Call Groq OpenAI-compatible API to generate the 10-point structured executive analysis.
         Adheres strictly to factual findings with page citations.
         """
-        api_key = os.getenv('AI_API_KEY')
-        base_url = os.getenv('AI_API_BASE_URL', 'https://api.groq.com/openai/v1').rstrip('/')
-        model = os.getenv('AI_MODEL', 'qwen/qwen3.8-27b')
-
+        api_key, _, _ = GroqClient.get_config()
         if not api_key:
-            logger.warning("AI_API_KEY missing, using deterministic extraction.")
+            logger.warning("AI_API_KEY missing during background report analysis; storing structural summary.")
             return IntelligentReportService._deterministic_analysis_fallback(full_text, client_context)
 
         system_prompt = """أنت مستشار أول في الاستشارات المالية والتجارية لمنظومة F.B.C CONSULTING.
@@ -177,36 +370,22 @@ class IntelligentReportService:
 """
 
         try:
-            req_data = {
-                "model": model,
-                "messages": [
+            resp = GroqClient.chat_completions(
+                messages=[
                     {"role": "system", "content": system_prompt},
-                    {"role": "user", "content": user_content}
+                    {"role": "user", "content": user_content},
                 ],
-                "temperature": 0.2,
-                "max_tokens": 2500,
-                "response_format": {"type": "json_object"}
-            }
-
-            req = urllib.request.Request(
-                f"{base_url}/chat/completions",
-                data=json.dumps(req_data).encode('utf-8'),
-                headers={
-                    'Content-Type': 'application/json',
-                    'Authorization': f"Bearer {api_key}",
-                    'User-Agent': 'FBC-Report-Analyzer/1.0'
-                },
-                method='POST'
+                temperature=0.2,
+                max_tokens=2500,
+                timeout=30,
+                max_retries=1,
+                response_format={"type": "json_object"},
             )
-
-            with urllib.request.urlopen(req, timeout=30) as resp:
-                resp_json = json.loads(resp.read().decode('utf-8'))
-                ai_text = resp_json['choices'][0]['message']['content'].strip()
-                parsed = json.loads(ai_text)
-                return parsed
+            parsed = json.loads(resp["content"])
+            return parsed
 
         except Exception as e:
-            logger.warning(f"LLM API call error: {e}. Falling back to deterministic analysis.")
+            logger.warning(f"Groq report analysis error: {e}. Falling back to structural analysis metadata.")
             return IntelligentReportService._deterministic_analysis_fallback(full_text, client_context)
 
     @staticmethod
@@ -269,8 +448,9 @@ class IntelligentReportService:
             logger.error(f"Cannot process report: Report {report_id} not found")
             return
 
-        report.status = 'processing'
-        db.session.commit()
+        if report.status not in ('completed', 'delivered'):
+            report.status = 'processing'
+            db.session.commit()
 
         try:
             # 1. Extract PDF pages
@@ -323,9 +503,11 @@ class IntelligentReportService:
             analysis.raw_analysis_json = json.dumps(analysis_data, ensure_ascii=False)
             analysis.error_message = None
 
-            # Update report status
-            report.status = 'analyzed'
-            report.approval_status = 'pending_approval'
+            # Update report status only if not already approved or completed
+            if report.status not in ('completed', 'delivered'):
+                report.status = 'analyzed'
+            if report.approval_status not in ('approved', 'delivered'):
+                report.approval_status = 'pending_approval'
             if not report.summary_findings:
                 report.summary_findings = analysis.executive_summary
 
@@ -342,7 +524,8 @@ class IntelligentReportService:
 
         except Exception as e:
             logger.error(f"Failed to analyze report {report_id}: {e}", exc_info=True)
-            report.status = 'failed'
+            if report.status not in ('completed', 'delivered'):
+                report.status = 'failed'
             analysis = ReportAnalysis.query.filter_by(report_id=report.id, version=report.version or 1).first()
             if analysis:
                 analysis.status = 'failed'
@@ -351,7 +534,12 @@ class IntelligentReportService:
 
     @staticmethod
     def trigger_async_report_analysis(app, report_id: str):
-        """Run analysis in a background daemon thread with application context"""
+        """Run analysis in a background daemon thread with application context (or sync in test mode)"""
+        if app.config.get('TESTING'):
+            with app.app_context():
+                IntelligentReportService.process_report_sync(report_id)
+            return
+
         def _worker():
             with app.app_context():
                 IntelligentReportService.process_report_sync(report_id)

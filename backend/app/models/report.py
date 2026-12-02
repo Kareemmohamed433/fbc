@@ -37,6 +37,7 @@ class Report(db.Model):
     uploaded_by = db.relationship('User', foreign_keys=[uploaded_by_user_id])
     approved_by = db.relationship('User', foreign_keys=[approved_by_user_id])
     assigned_analyst = db.relationship('User', foreign_keys=[assigned_analyst_id])
+    analysis = db.relationship('ReportAnalysis', backref='report', uselist=False, cascade='all, delete-orphan')
 
     def to_dict(self):
         leakage_points = []

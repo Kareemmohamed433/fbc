@@ -77,38 +77,38 @@ export const PortfolioHighlights: React.FC<PortfolioHighlightsProps> = ({ lang }
             return (
               <Card
                 key={idx}
-                className="flex flex-col justify-between group relative"
+                className="flex flex-col justify-between group relative h-full hover:border-[#dfba73]/40 transition-colors"
               >
-                <div>
+                <div className="flex flex-col flex-1">
                   {/* Phase on one line, Duration on a separate line below it */}
-                  <div className="flex flex-col gap-1 mb-4">
-                    <span className="text-xs font-mono font-bold px-2.5 py-1 rounded bg-[#dfba73]/15 text-[#dfba73] border border-[var(--border-subtle)] w-fit whitespace-nowrap">
+                  <div className="flex flex-col gap-1.5 mb-4">
+                    <span className="text-xs font-semibold px-2.5 py-1 rounded-md bg-[#dfba73]/15 text-[#dfba73] border border-[var(--border-subtle)] w-fit whitespace-nowrap">
                       <bdi dir="ltr">{item.phase}</bdi>
                     </span>
-                    <span className="text-xs font-mono text-[#dfba73]/80 flex items-center gap-1.5 mt-1">
-                      <Calendar className="w-3.5 h-3.5 text-accent-gold" />
-                      <span>{item.time}</span>
+                    <span className="text-xs font-medium text-[#dfba73]/90 flex items-center gap-1.5 mt-0.5">
+                      <Calendar className="w-3.5 h-3.5 text-accent-gold shrink-0" />
+                      <span className="font-medium tracking-normal leading-normal">{item.time}</span>
                     </span>
                   </div>
 
                   {/* Title with English part on a separate smaller line */}
-                  <h4 className="title-card font-bold text-ivory-100 mb-1 group-hover:text-[#dfba73] transition-colors">
+                  <h4 className="text-[17px] font-bold text-ivory-100 mb-1 group-hover:text-[#dfba73] transition-colors leading-snug">
                     {mainTitle}
                   </h4>
                   {subTitleEn && (
-                    <p className="text-xs font-mono text-[#dfba73]/80 mb-3" dir="ltr">
+                    <p className="text-xs font-medium text-[#dfba73]/80 mb-3 tracking-wide" dir="ltr">
                       {subTitleEn}
                     </p>
                   )}
 
-                  <p className="text-sm text-paragraph leading-relaxed mt-2">
+                  <p className="text-sm font-normal text-paragraph leading-relaxed mt-2 text-start flex-1">
                     {item.desc}
                   </p>
                 </div>
 
-                <div className="mt-6 pt-4 border-t border-[var(--border-subtle)] flex items-center justify-between text-xs font-mono text-[#dfba73] group-hover:translate-x-1 transition-transform rtl:group-hover:-translate-x-1">
+                <div className="mt-6 pt-4 border-t border-[var(--border-subtle)] flex items-center justify-between text-xs font-medium text-[#dfba73] group-hover:translate-x-1 transition-transform rtl:group-hover:-translate-x-1">
                   <span>Structured Deliverable</span>
-                  <ArrowUpRight className="w-4 h-4 rtl:rotate-[-90deg]" />
+                  <ArrowUpRight className="w-4 h-4 rtl:rotate-[-90deg] shrink-0" />
                 </div>
               </Card>
             );

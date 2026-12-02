@@ -2,18 +2,17 @@ import React, { useState, useEffect } from 'react';
 import {
   ShieldAlert,
   UserPlus,
-  UserCheck,
-  UserX,
   Mail,
   Phone,
   X,
-  Lock
 } from 'lucide-react';
 import { adminApi } from '../../services/api';
 import { useAuth } from '../../contexts/AuthContext';
+import { useLanguage } from '../../contexts/LanguageContext';
 
 export const AdminTeam: React.FC = () => {
   const { user: currentStaff } = useAuth();
+  const { dir, bi } = useLanguage();
   const [team, setTeam] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isCreateOpen, setIsCreateOpen] = useState<boolean>(false);
@@ -52,24 +51,30 @@ export const AdminTeam: React.FC = () => {
         password,
         role
       });
-      setMessage({ text: `تم إضافة العضو ${fullName} بصلاحية ${role} بنجاح`, type: 'success' });
+      setMessage({
+        text: bi(`تم إضافة العضو ${fullName} بصلاحية ${role} بنجاح`, `Member ${fullName} added with role ${role}`),
+        type: 'success'
+      });
       setIsCreateOpen(false);
       setFullName('');
       setEmail('');
       setPassword('');
       fetchTeam();
     } catch (err: any) {
-      setMessage({ text: err.message || 'فشل إضافة عضو الفريق', type: 'error' });
+      setMessage({ text: err.message || bi('فشل إضافة عضو الفريق', 'Failed to add team member'), type: 'error' });
     }
   };
 
   const handleChangeRole = async (memberId: string, newRole: string) => {
     try {
       await adminApi.updateTeamRole(memberId, { role: newRole });
-      setMessage({ text: `تم تعديل الصلاحية إلى ${newRole}`, type: 'success' });
+      setMessage({
+        text: bi(`تم تعديل الصلاحية إلى ${newRole}`, `Role updated to ${newRole}`),
+        type: 'success'
+      });
       fetchTeam();
     } catch (err: any) {
-      setMessage({ text: err.message || 'فشل تعديل الصلاحية', type: 'error' });
+      setMessage({ text: err.message || bi('فشل تعديل الصلاحية', 'Failed to update role'), type: 'error' });
     }
   };
 
@@ -78,16 +83,16 @@ export const AdminTeam: React.FC = () => {
       await adminApi.toggleTeamStatus(memberId);
       fetchTeam();
     } catch (err: any) {
-      setMessage({ text: err.message || 'فشل تحديث الحالة', type: 'error' });
+      setMessage({ text: err.message || bi('فشل تحديث الحالة', 'Failed to update status'), type: 'error' });
     }
   };
 
   const getRoleName = (r: string) => {
     switch (r) {
-      case 'super_admin': return 'المدير التنفيذي (Super Admin)';
-      case 'manager': return 'مدير الاستشارات (Consulting Manager)';
-      case 'analyst': return 'محلل نماذج ربحية (Business Analyst)';
-      case 'support': return 'مسؤول نجاح العملاء (Support)';
+      case 'super_admin': return bi('المدير التنفيذي (Super Admin)', 'Super Admin');
+      case 'manager': return bi('مدير الاستشارات (Consulting Manager)', 'Consulting Manager');
+      case 'analyst': return bi('محلل نماذج ربحية (Business Analyst)', 'Business Analyst');
+      case 'support': return bi('مسؤول نجاح العملاء (Support)', 'Support Specialist');
       default: return r;
     }
   };
@@ -98,10 +103,13 @@ export const AdminTeam: React.FC = () => {
         <div>
           <h1 className="text-xl font-bold text-white flex items-center gap-2">
             <ShieldAlert className="w-5 h-5 text-[#C6A15B]" />
-            <span>فريق العمل والصلاحيات الإدارية (RBAC Team)</span>
+            <span>{bi('فريق العمل والصلاحيات الإدارية (RBAC Team)', 'Team & Role-Based Access Control (RBAC)')}</span>
           </h1>
           <p className="text-xs text-neutral-400 mt-1">
-            إدارة صلاحيات المستشارين • التحقق من هويات الفريق • إسناد أدوار التحليل والاعتماد.
+            {bi(
+              'إدارة صلاحيات المستشارين • التحقق من هويات الفريق • إسناد أدوار التحليل والاعتماد.',
+              'Manage consultant permissions • Verify staff identities • Assign analysis and approval roles.'
+            )}
           </p>
         </div>
         {currentStaff?.role === 'super_admin' && (
@@ -110,15 +118,14 @@ export const AdminTeam: React.FC = () => {
             className="flex items-center gap-2 px-4 py-2.5 bg-[#C6A15B] hover:bg-[#dfba73] text-black font-bold rounded-xl text-xs transition-colors self-start sm:self-auto"
           >
             <UserPlus className="w-4 h-4" />
-            <span>إضافة عضو جديد</span>
+            <span>{bi('إضافة عضو جديد', 'Add New Member')}</span>
           </button>
         )}
       </div>
 
       {message && (
-        <div className={`p-4 rounded-xl text-xs font-semibold flex items-center justify-between ${
-          message.type === 'success' ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/30' : 'bg-red-500/10 text-red-400 border border-red-500/30'
-        }`}>
+        <div className={`p-4 rounded-xl text-xs font-semibold flex items-center justify-between ${message.type === 'success' ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/30' : 'bg-red-500/10 text-red-400 border border-red-500/30'
+          }`}>
           <span>{message.text}</span>
           <button onClick={() => setMessage(null)} className="text-neutral-400 hover:text-white">
             <X className="w-4 h-4" />
@@ -129,7 +136,9 @@ export const AdminTeam: React.FC = () => {
       {/* Team Roster Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
         {isLoading ? (
-          <div className="col-span-full py-12 text-center text-neutral-500 text-xs">جاري تحميل أعضاء الفريق...</div>
+          <div className="col-span-full py-12 text-center text-neutral-500 text-xs">
+            {bi('جاري تحميل أعضاء الفريق...', 'Loading team members...')}
+          </div>
         ) : (
           team.map(m => (
             <div
@@ -141,10 +150,9 @@ export const AdminTeam: React.FC = () => {
                   <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-[#9B7D3B] to-[#E6C687] text-black font-black text-sm flex items-center justify-center">
                     {m.fullName[0]}
                   </div>
-                  <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${
-                    m.status === 'active' ? 'bg-emerald-500/10 text-emerald-400' : 'bg-red-500/10 text-red-400'
-                  }`}>
-                    {m.status === 'active' ? 'نشط' : 'موقوف'}
+                  <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${m.status === 'active' ? 'bg-emerald-500/10 text-emerald-400' : 'bg-red-500/10 text-red-400'
+                    }`}>
+                    {m.status === 'active' ? bi('نشط', 'Active') : bi('موقوف', 'Suspended')}
                   </span>
                 </div>
 
@@ -180,11 +188,10 @@ export const AdminTeam: React.FC = () => {
 
                   <button
                     onClick={() => handleToggleStatus(m.id)}
-                    className={`text-[11px] font-semibold ${
-                      m.status === 'active' ? 'text-red-400 hover:text-red-300' : 'text-emerald-400 hover:text-emerald-300'
-                    }`}
+                    className={`text-[11px] font-semibold ${m.status === 'active' ? 'text-red-400 hover:text-red-300' : 'text-emerald-400 hover:text-emerald-300'
+                      }`}
                   >
-                    {m.status === 'active' ? 'إيقاف' : 'تفعيل'}
+                    {m.status === 'active' ? bi('إيقاف', 'Suspend') : bi('تفعيل', 'Activate')}
                   </button>
                 </div>
               )}
@@ -195,12 +202,12 @@ export const AdminTeam: React.FC = () => {
 
       {/* Create Team Member Modal */}
       {isCreateOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fade-in">
+        <div dir={dir} className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fade-in">
           <div className="bg-[#181818] border border-[#2E2E2E] rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4">
             <div className="flex items-center justify-between border-b border-[#252525] pb-3">
               <h3 className="text-base font-bold text-white flex items-center gap-2">
                 <UserPlus className="w-4 h-4 text-[#C6A15B]" />
-                <span>إضافة عضو جديد للفريق الإداري</span>
+                <span>{bi('إضافة عضو جديد للفريق الإداري', 'Add New Staff Member')}</span>
               </h3>
               <button onClick={() => setIsCreateOpen(false)} className="text-neutral-400 hover:text-white">
                 <X className="w-4 h-4" />
@@ -209,43 +216,45 @@ export const AdminTeam: React.FC = () => {
 
             <form onSubmit={handleCreateMember} className="space-y-4 text-xs">
               <div>
-                <label className="text-neutral-400 block mb-1">الاسم الكامل</label>
+                <label className="text-neutral-400 block mb-1">{bi('الاسم الكامل', 'Full Name')}</label>
                 <input
                   type="text"
                   required
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
-                  placeholder="مثال: د. ماجد السبيعي"
+                  placeholder={bi('مثال: د. ماجد السبيعي', 'e.g., Dr. Majed Al-Subaie')}
                   className="w-full bg-[#121212] border border-[#333] rounded-xl px-3 py-2 text-white focus:outline-none focus:border-[#C6A15B]"
                 />
               </div>
 
               <div>
-                <label className="text-neutral-400 block mb-1">البريد الإلكتروني المهني</label>
+                <label className="text-neutral-400 block mb-1">{bi('البريد الإلكتروني المهني', 'Work Email')}</label>
                 <input
                   type="email"
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="name@fbc-consulting.com"
+                  dir="ltr"
                   className="w-full bg-[#121212] border border-[#333] rounded-xl px-3 py-2 text-white focus:outline-none focus:border-[#C6A15B]"
                 />
               </div>
 
               <div>
-                <label className="text-neutral-400 block mb-1">رقم الهاتف</label>
+                <label className="text-neutral-400 block mb-1">{bi('رقم الهاتف', 'Phone Number')}</label>
                 <input
                   type="text"
                   required
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                   placeholder="+966500000000"
+                  dir="ltr"
                   className="w-full bg-[#121212] border border-[#333] rounded-xl px-3 py-2 text-white focus:outline-none focus:border-[#C6A15B]"
                 />
               </div>
 
               <div>
-                <label className="text-neutral-400 block mb-1">كلمة المرور المؤقتة</label>
+                <label className="text-neutral-400 block mb-1">{bi('كلمة المرور المؤقتة', 'Temporary Password')}</label>
                 <input
                   type="password"
                   required
@@ -258,16 +267,16 @@ export const AdminTeam: React.FC = () => {
               </div>
 
               <div>
-                <label className="text-neutral-400 block mb-1">الصلاحية الوظيفية (Role)</label>
+                <label className="text-neutral-400 block mb-1">{bi('الصلاحية الوظيفية (Role)', 'Role')}</label>
                 <select
                   value={role}
                   onChange={(e) => setRole(e.target.value)}
                   className="w-full bg-[#121212] border border-[#333] rounded-xl px-3 py-2 text-white focus:outline-none focus:border-[#C6A15B]"
                 >
-                  <option value="analyst">محلل نماذج ربحية (Business Analyst)</option>
-                  <option value="manager">مدير الاستشارات (Consulting Manager)</option>
-                  <option value="support">مسؤول نجاح العملاء (Support Agent)</option>
-                  <option value="super_admin">المدير التنفيذي (Super Administrator)</option>
+                  <option value="analyst">{bi('محلل نماذج ربحية (Business Analyst)', 'Business Analyst')}</option>
+                  <option value="manager">{bi('مدير الاستشارات (Consulting Manager)', 'Consulting Manager')}</option>
+                  <option value="support">{bi('مسؤول نجاح العملاء (Support Agent)', 'Support Agent')}</option>
+                  <option value="super_admin">{bi('المدير التنفيذي (Super Administrator)', 'Super Administrator')}</option>
                 </select>
               </div>
 
@@ -277,13 +286,13 @@ export const AdminTeam: React.FC = () => {
                   onClick={() => setIsCreateOpen(false)}
                   className="px-4 py-2 rounded-xl bg-[#222] text-neutral-300 hover:bg-[#2A2A2A]"
                 >
-                  إلغاء
+                  {bi('إلغاء', 'Cancel')}
                 </button>
                 <button
                   type="submit"
                   className="px-5 py-2 rounded-xl bg-[#C6A15B] hover:bg-[#dfba73] text-black font-bold"
                 >
-                  إضافة العضو
+                  {bi('إضافة العضو', 'Add Member')}
                 </button>
               </div>
             </form>

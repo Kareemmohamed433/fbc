@@ -76,6 +76,7 @@ class ClientChatMessage(db.Model):
             'role': self.role,
             'content': self.content,
             'sources': sources,
+            'citations': sources,
             'tokensUsed': self.tokens_used,
             'createdAt': self.created_at.isoformat() if self.created_at else None
         }

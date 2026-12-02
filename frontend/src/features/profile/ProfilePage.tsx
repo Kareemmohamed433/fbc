@@ -1,21 +1,18 @@
 import React, { useState } from 'react';
-import { 
-  User as UserIcon, 
-  Building2, 
-  Lock, 
-  Phone, 
-  Mail, 
-  Globe, 
-  ShieldCheck, 
-  Save, 
-  CheckCircle2, 
-  AlertCircle 
+import {
+  User as UserIcon,
+  Lock,
+  Save,
+  CheckCircle2,
+  AlertCircle
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
-import { authApi, clientApi } from '../../services/api';
+import { useLanguage } from '../../contexts/LanguageContext';
+import { authApi } from '../../services/api';
 
 export const ProfilePage: React.FC = () => {
   const { user, refreshUser } = useAuth();
+  const { lang, bi } = useLanguage();
 
   const [fullName, setFullName] = useState<string>(user?.fullName || '');
   const [phone, setPhone] = useState<string>(user?.phone || '');
@@ -45,10 +42,10 @@ export const ProfilePage: React.FC = () => {
         jobTitle
       });
       await refreshUser();
-      setProfileSuccess('تم تحديث البيانات بنجاح');
+      setProfileSuccess(bi('تم تحديث البيانات بنجاح', 'Profile updated successfully'));
       setTimeout(() => setProfileSuccess(null), 3000);
     } catch (err: any) {
-      setErrorMessage(err.message || 'فشل تحديث البيانات');
+      setErrorMessage(err.message || bi('فشل تحديث البيانات', 'Failed to update profile'));
     } finally {
       setIsSavingProfile(false);
     }
@@ -57,7 +54,7 @@ export const ProfilePage: React.FC = () => {
   const handleChangePassword = async (e: React.FormEvent) => {
     e.preventDefault();
     if (newPassword !== confirmPassword) {
-      setErrorMessage('كلمتا المرور الجديدتان غير متطابقتين');
+      setErrorMessage(bi('كلمتا المرور الجديدتان غير متطابقتين', 'New passwords do not match'));
       return;
     }
 
@@ -71,27 +68,38 @@ export const ProfilePage: React.FC = () => {
       setOldPassword('');
       setNewPassword('');
       setConfirmPassword('');
-      setPasswordSuccess('تم تغيير كلمة المرور بنجاح');
+      setPasswordSuccess(bi('تم تغيير كلمة المرور بنجاح', 'Password changed successfully'));
       setTimeout(() => setPasswordSuccess(null), 3000);
     } catch (err: any) {
-      setErrorMessage(err.message || 'فشل تغيير كلمة المرور');
+      setErrorMessage(err.message || bi('فشل تغيير كلمة المرور', 'Failed to change password'));
     } finally {
       setIsChangingPassword(false);
     }
   };
+
+  const sectorName = lang === 'en'
+    ? (user?.company?.sector?.nameEn || user?.company?.sector?.nameAr || 'Certified Sector')
+    : (user?.company?.sector?.nameAr || 'قطاع معتمد');
+
+  const countryName = lang === 'en'
+    ? (user?.company?.country?.nameEn || user?.company?.country?.nameAr || '')
+    : (user?.company?.country?.nameAr || '');
 
   return (
     <div className="space-y-8 animate-fadeIn pb-12">
       {/* Header */}
       <div className="rounded-2xl p-6 sm:p-8 bg-[#191919] border border-[var(--border-subtle)]">
         <span className="text-xs font-mono text-[#dfba73] tracking-widest uppercase">
-          إعدادات الحساب والشركة
+          {bi('إعدادات الحساب والشركة', 'ACCOUNT & COMPANY SETTINGS')}
         </span>
         <h1 className="text-2xl sm:text-3xl font-extrabold text-ivory-100 font-heading mt-1">
-          الملف الشخصي وبيانات المؤسسة
+          {bi('الملف الشخصي وبيانات المؤسسة', 'Profile & Organization Details')}
         </h1>
         <p className="text-xs sm:text-sm text-ivory-300 mt-2 max-w-2xl leading-relaxed">
-          إدارة بيانات الاتصال، معلومات شركتك المعتمدة في الفحص، وتأمين حسابك عبر كلمة المرور.
+          {bi(
+            'إدارة بيانات الاتصال، معلومات شركتك المعتمدة في الفحص، وتأمين حسابك عبر كلمة المرور.',
+            'Manage your contact details, company profile used in diagnostic assessments, and account password.'
+          )}
         </p>
       </div>
 
@@ -111,10 +119,10 @@ export const ProfilePage: React.FC = () => {
             </div>
             <div>
               <h2 className="text-base font-bold text-ivory-100 font-heading">
-                البيانات الأساسية ومعلومات الشركة
+                {bi('البيانات الأساسية ومعلومات الشركة', 'Basic & Company Information')}
               </h2>
               <span className="text-xs text-ivory-400">
-                تظهر هذه البيانات على نماذج الفحص والتقارير التنفيذية
+                {bi('تظهر هذه البيانات على نماذج الفحص والتقارير التنفيذية', 'Displayed on diagnostic assessments and executive reports')}
               </span>
             </div>
           </div>
@@ -128,7 +136,9 @@ export const ProfilePage: React.FC = () => {
 
           <form onSubmit={handleUpdateProfile} className="space-y-4">
             <div>
-              <label className="block text-xs font-semibold text-ivory-300 mb-1.5">الاسم بالكامل:</label>
+              <label className="block text-xs font-semibold text-ivory-300 mb-1.5">
+                {bi('الاسم بالكامل:', 'Full Name:')}
+              </label>
               <input
                 type="text"
                 required
@@ -139,17 +149,22 @@ export const ProfilePage: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-ivory-300 mb-1.5">البريد الإلكتروني (غير قابل للتعديل):</label>
+              <label className="block text-xs font-semibold text-ivory-300 mb-1.5">
+                {bi('البريد الإلكتروني (غير قابل للتعديل):', 'Email Address (Read Only):')}
+              </label>
               <input
                 type="email"
                 disabled
+                dir="ltr"
                 value={user?.email || ''}
-                className="w-full bg-[#101010]/50 border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-xs sm:text-sm text-ivory-400 cursor-not-allowed"
+                className="w-full bg-[#101010]/50 border border-[var(--border-subtle)] rounded-xl px-4 py-2.5 text-xs sm:text-sm text-ivory-400 cursor-not-allowed text-start"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-ivory-300 mb-1.5">رقم الهاتف:</label>
+              <label className="block text-xs font-semibold text-ivory-300 mb-1.5">
+                {bi('رقم الهاتف:', 'Phone Number:')}
+              </label>
               <input
                 type="text"
                 required
@@ -162,7 +177,9 @@ export const ProfilePage: React.FC = () => {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-semibold text-ivory-300 mb-1.5">اسم الشركة:</label>
+                <label className="block text-xs font-semibold text-ivory-300 mb-1.5">
+                  {bi('اسم الشركة:', 'Company Name:')}
+                </label>
                 <input
                   type="text"
                   required
@@ -173,7 +190,9 @@ export const ProfilePage: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-ivory-300 mb-1.5">المسمى الوظيفي:</label>
+                <label className="block text-xs font-semibold text-ivory-300 mb-1.5">
+                  {bi('المسمى الوظيفي:', 'Job Title:')}
+                </label>
                 <input
                   type="text"
                   required
@@ -187,12 +206,18 @@ export const ProfilePage: React.FC = () => {
             {/* Readonly Sector & Country info */}
             <div className="p-3.5 rounded-xl bg-[#101010] border border-[var(--border-subtle)] grid grid-cols-2 gap-2 text-xs">
               <div>
-                <span className="text-ivory-400 block font-mono">قطاع الأعمال المعتمد:</span>
-                <span className="font-bold text-[#dfba73] mt-0.5 block">{user?.company?.sector?.nameAr || 'قطاع معتمد'}</span>
+                <span className="text-ivory-400 block font-mono">
+                  {bi('قطاع الأعمال المعتمد:', 'Business Sector:')}
+                </span>
+                <span className="font-bold text-[#dfba73] mt-0.5 block">{sectorName}</span>
               </div>
               <div>
-                <span className="text-ivory-400 block font-mono">الدولة والعملة:</span>
-                <span className="font-bold text-ivory-200 mt-0.5 block">{user?.company?.country?.nameAr} ({user?.company?.currencyCode})</span>
+                <span className="text-ivory-400 block font-mono">
+                  {bi('الدولة والعملة:', 'Country & Currency:')}
+                </span>
+                <span className="font-bold text-ivory-200 mt-0.5 block">
+                  {countryName} ({user?.company?.currencyCode})
+                </span>
               </div>
             </div>
 
@@ -202,7 +227,7 @@ export const ProfilePage: React.FC = () => {
               className="btn-primary-gold w-full py-3 rounded-xl text-xs font-bold flex items-center justify-center gap-2 shadow-sm"
             >
               <Save className="w-4 h-4" />
-              <span>{isSavingProfile ? 'جاري الحفظ...' : 'حفظ تعديلات البيانات'}</span>
+              <span>{isSavingProfile ? bi('جاري الحفظ...', 'Saving...') : bi('حفظ تعديلات البيانات', 'Save Changes')}</span>
             </button>
           </form>
         </div>
@@ -215,10 +240,10 @@ export const ProfilePage: React.FC = () => {
             </div>
             <div>
               <h2 className="text-base font-bold text-ivory-100 font-heading">
-                تأمين الحساب وكلمة المرور
+                {bi('تأمين الحساب وكلمة المرور', 'Account Security & Password')}
               </h2>
               <span className="text-xs text-ivory-400">
-                يُنصح باستخدام كلمة مرور معقدة تحتوي على حروف وأرقام
+                {bi('يُنصح باستخدام كلمة مرور معقدة تحتوي على حروف وأرقام', 'Use a strong password with letters and numbers')}
               </span>
             </div>
           </div>
@@ -232,37 +257,43 @@ export const ProfilePage: React.FC = () => {
 
           <form onSubmit={handleChangePassword} className="space-y-4">
             <div>
-              <label className="block text-xs font-semibold text-ivory-300 mb-1.5">كلمة المرور الحالية:</label>
+              <label className="block text-xs font-semibold text-ivory-300 mb-1.5">
+                {bi('كلمة المرور الحالية:', 'Current Password:')}
+              </label>
               <input
                 type="password"
                 required
                 value={oldPassword}
                 onChange={(e) => setOldPassword(e.target.value)}
-                placeholder="أدخل كلمة المرور الحالية..."
+                placeholder={bi('أدخل كلمة المرور الحالية...', 'Enter current password...')}
                 className="w-full bg-[#101010] border border-[var(--border-subtle)] focus:border-[#dfba73] focus:outline-none rounded-xl px-4 py-2.5 text-xs sm:text-sm text-ivory-100"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-ivory-300 mb-1.5">كلمة المرور الجديدة (6 أحرف فأكثر):</label>
+              <label className="block text-xs font-semibold text-ivory-300 mb-1.5">
+                {bi('كلمة المرور الجديدة (6 أحرف فأكثر):', 'New Password (6+ characters):')}
+              </label>
               <input
                 type="password"
                 required
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
-                placeholder="أدخل كلمة المرور الجديدة..."
+                placeholder={bi('أدخل كلمة المرور الجديدة...', 'Enter new password...')}
                 className="w-full bg-[#101010] border border-[var(--border-subtle)] focus:border-[#dfba73] focus:outline-none rounded-xl px-4 py-2.5 text-xs sm:text-sm text-ivory-100"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-ivory-300 mb-1.5">تأكيد كلمة المرور الجديدة:</label>
+              <label className="block text-xs font-semibold text-ivory-300 mb-1.5">
+                {bi('تأكيد كلمة المرور الجديدة:', 'Confirm New Password:')}
+              </label>
               <input
                 type="password"
                 required
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
-                placeholder="أعد إدخال كلمة المرور للتأكيد..."
+                placeholder={bi('أعد إدخال كلمة المرور للتأكيد...', 'Re-enter new password...')}
                 className="w-full bg-[#101010] border border-[var(--border-subtle)] focus:border-[#dfba73] focus:outline-none rounded-xl px-4 py-2.5 text-xs sm:text-sm text-ivory-100"
               />
             </div>
@@ -273,7 +304,7 @@ export const ProfilePage: React.FC = () => {
               className="w-full py-3 rounded-xl text-xs font-bold bg-[#101010] border border-[var(--border-subtle)] hover:border-[#dfba73] text-ivory-100 hover:text-[#dfba73] transition-colors flex items-center justify-center gap-2"
             >
               <Lock className="w-4 h-4" />
-              <span>{isChangingPassword ? 'جاري التحديث...' : 'تغيير كلمة المرور'}</span>
+              <span>{isChangingPassword ? bi('جاري التحديث...', 'Updating...') : bi('تغيير كلمة المرور', 'Change Password')}</span>
             </button>
           </form>
         </div>

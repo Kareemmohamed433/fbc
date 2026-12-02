@@ -10,11 +10,12 @@ interface HeroProps {
 export const Hero: React.FC<HeroProps> = ({ lang, onOpenAuth }) => {
   const t = translations[lang];
 
-  const handleScrollToApproach = (e: React.MouseEvent) => {
+  const handleScrollToIndustries = (e: React.MouseEvent) => {
     e.preventDefault();
-    const el = document.getElementById('approach');
+    const el = document.getElementById('expertise');
     if (el) {
-      el.scrollIntoView({ behavior: 'smooth' });
+      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      el.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' });
     }
   };
 
@@ -180,10 +181,10 @@ export const Hero: React.FC<HeroProps> = ({ lang, onOpenAuth }) => {
                 <span>{t.hero.primaryBtn}</span>
               </button>
 
-              {/* Secondary Button: Explore Our Methodology */}
+              {/* Secondary Button: Explore Industries We Serve */}
               <button
                 type="button"
-                onClick={handleScrollToApproach}
+                onClick={handleScrollToIndustries}
                 className="btn-secondary-gold flex items-center justify-center gap-2.5 px-7 py-3.5 rounded-xl font-semibold text-sm tracking-wide transition-all duration-300"
               >
                 <Compass className="w-4 h-4 shrink-0 text-accent-gold" />
@@ -192,13 +193,14 @@ export const Hero: React.FC<HeroProps> = ({ lang, onOpenAuth }) => {
             </div>
 
             {/* 7. Subtle Scroll Indicator */}
-            <div
-              onClick={handleScrollToApproach}
-              className="mt-12 inline-flex items-center gap-2.5 text-xs font-mono tracking-widest text-[#dfba73]/75 hover:text-[#dfba73] transition-colors cursor-pointer group"
+            <button
+              type="button"
+              onClick={handleScrollToIndustries}
+              className="mt-12 inline-flex items-center gap-2.5 text-xs font-mono tracking-widest text-[#dfba73]/75 hover:text-[#dfba73] transition-colors cursor-pointer group focus:outline-none focus-visible:ring-2 focus-visible:ring-[#E5C78A] rounded"
             >
               <span>{t.hero.scrollHint}</span>
               <ArrowDown className="w-3.5 h-3.5 text-[#dfba73] group-hover:translate-y-1 transition-transform animate-bounce" />
-            </div>
+            </button>
           </div>
         </div>
       </div>

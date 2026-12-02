@@ -2,20 +2,16 @@ import React, { useState, useEffect } from 'react';
 import {
   History,
   Search,
-  Filter,
-  Shield,
-  Clock,
-  User,
-  ArrowRight
 } from 'lucide-react';
 import { adminApi } from '../../services/api';
+import { useLanguage } from '../../contexts/LanguageContext';
 
 export const AdminAudit: React.FC = () => {
+  const { bi, formatDateTime, formatNumber } = useLanguage();
   const [logs, setLogs] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [actionFilter, setActionFilter] = useState<string>('');
   const [entityFilter, setEntityFilter] = useState<string>('');
-  const [selectedLog, setSelectedLog] = useState<any>(null);
 
   const fetchLogs = async () => {
     setIsLoading(true);
@@ -39,14 +35,17 @@ export const AdminAudit: React.FC = () => {
         <div>
           <h1 className="text-xl font-bold text-white flex items-center gap-2">
             <History className="w-5 h-5 text-[#C6A15B]" />
-            <span>سجل الرقابة والعمليات الإدارية (Audit Trail)</span>
+            <span>{bi('سجل الرقابة والعمليات الإدارية (Audit Trail)', 'Admin Audit Trail & Activity Log')}</span>
           </h1>
           <p className="text-xs text-neutral-400 mt-1">
-            سجل غير قابل للتعديل يوثق كافة الأنشطة الإدارية الحساسة: تغيير الحالات، التفعيلات اليدوية، واعتماد التقارير.
+            {bi(
+              'سجل غير قابل للتعديل يوثق كافة الأنشطة الإدارية الحساسة: تغيير الحالات، التفعيلات اليدوية، واعتماد التقارير.',
+              'Immutable log recording all sensitive admin actions: status changes, manual activations, and report approvals.'
+            )}
           </p>
         </div>
         <div className="text-xs text-[#C6A15B] bg-[#141414] px-3 py-2 rounded-xl border border-[#2E2E2E]">
-          إجمالي السجلات: {logs.length}
+          {bi('إجمالي السجلات:', 'Total Logs:')} {formatNumber(logs.length)}
         </div>
       </div>
 
@@ -57,7 +56,7 @@ export const AdminAudit: React.FC = () => {
             <Search className="w-4 h-4 text-neutral-400 absolute top-1/2 -translate-y-1/2 start-3" />
             <input
               type="text"
-              placeholder="بحث في اسم العملية (مثال: REPORT, STATUS, COUPON)..."
+              placeholder={bi('بحث في اسم العملية (مثال: REPORT, STATUS, COUPON)...', 'Search by action name (e.g., REPORT, STATUS, COUPON)...')}
               value={actionFilter}
               onChange={(e) => setActionFilter(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && fetchLogs()}
@@ -71,13 +70,13 @@ export const AdminAudit: React.FC = () => {
           onChange={(e) => setEntityFilter(e.target.value)}
           className="bg-[#121212] border border-[#2D2D2D] text-xs text-neutral-300 rounded-xl px-3 py-2 focus:outline-none focus:border-[#C6A15B]"
         >
-          <option value="">جميع الكيانات (Entities)</option>
-          <option value="user">المستخدمين (User)</option>
-          <option value="assessment">الفحوصات (Assessment)</option>
-          <option value="report">التقارير (Report)</option>
-          <option value="subscription">الاشتراكات (Subscription)</option>
-          <option value="coupon">الكوبونات (Coupon)</option>
-          <option value="team">فريق العمل (Team)</option>
+          <option value="">{bi('جميع الكيانات (Entities)', 'All Entities')}</option>
+          <option value="user">{bi('المستخدمين (User)', 'Users')}</option>
+          <option value="assessment">{bi('الفحوصات (Assessment)', 'Assessments')}</option>
+          <option value="report">{bi('التقارير (Report)', 'Reports')}</option>
+          <option value="subscription">{bi('الاشتراكات (Subscription)', 'Subscriptions')}</option>
+          <option value="coupon">{bi('الكوبونات (Coupon)', 'Coupons')}</option>
+          <option value="team">{bi('فريق العمل (Team)', 'Team')}</option>
         </select>
       </div>
 
@@ -87,12 +86,12 @@ export const AdminAudit: React.FC = () => {
           <table className="w-full text-start text-xs">
             <thead className="bg-[#141414] text-neutral-400 border-b border-[#252525]">
               <tr>
-                <th className="py-3 px-4 text-start font-semibold">العملية الإدارية</th>
-                <th className="py-3 px-4 text-start font-semibold">المسؤول المنفذ</th>
-                <th className="py-3 px-4 text-start font-semibold">الكيان المرتبط</th>
-                <th className="py-3 px-4 text-start font-semibold">التفاصيل الفنية</th>
-                <th className="py-3 px-4 text-start font-semibold">عنوان IP</th>
-                <th className="py-3 px-4 text-end font-semibold">التوقيت</th>
+                <th className="py-3 px-4 text-start font-semibold">{bi('العملية الإدارية', 'Action')}</th>
+                <th className="py-3 px-4 text-start font-semibold">{bi('المسؤول المنفذ', 'Performed By')}</th>
+                <th className="py-3 px-4 text-start font-semibold">{bi('الكيان المرتبط', 'Entity')}</th>
+                <th className="py-3 px-4 text-start font-semibold">{bi('التفاصيل الفنية', 'Technical Details')}</th>
+                <th className="py-3 px-4 text-start font-semibold">{bi('عنوان IP', 'IP Address')}</th>
+                <th className="py-3 px-4 text-end font-semibold">{bi('التوقيت', 'Timestamp')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#222]">
@@ -100,13 +99,13 @@ export const AdminAudit: React.FC = () => {
                 <tr>
                   <td colSpan={6} className="py-12 text-center text-neutral-500">
                     <div className="w-6 h-6 border-2 border-[#C6A15B] border-t-transparent rounded-full animate-spin mx-auto mb-2" />
-                    <span>جاري قراءة السجلات...</span>
+                    <span>{bi('جاري قراءة السجلات...', 'Loading audit logs...')}</span>
                   </td>
                 </tr>
               ) : logs.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="py-12 text-center text-neutral-500">
-                    لا توجد سجلات مطابقة لمعايير البحث
+                    {bi('لا توجد سجلات مطابقة لمعايير البحث', 'No matching audit logs found')}
                   </td>
                 </tr>
               ) : (
@@ -130,7 +129,7 @@ export const AdminAudit: React.FC = () => {
                       {l.ipAddress || '127.0.0.1'}
                     </td>
                     <td className="py-3.5 px-4 text-neutral-400 text-end text-[11px]">
-                      {l.createdAt ? new Date(l.createdAt).toLocaleString('ar-EG') : ''}
+                      {l.createdAt ? formatDateTime(l.createdAt) : ''}
                     </td>
                   </tr>
                 ))

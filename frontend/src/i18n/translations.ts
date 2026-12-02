@@ -4,7 +4,7 @@ export const translations = {
   ar: {
     brand: {
       name: "F.B.C CONSULTING",
-      subtitle: "استشارات التطوير والاستثمار العقاري",
+      subtitle: "استشارات الأعمال والنمو التجاري",
       tagline: "BUILD BETTER TOMORROW",
       keywords: "INSIGHT | INVESTMENT | GROWTH",
       keywordsAr: "رؤية استراتيجية | استثمار مستدام | نمو مؤسسي",
@@ -31,12 +31,12 @@ export const translations = {
       badge: "INSIGHT | INVESTMENT | GROWTH",
       slogan: "BUILD BETTER TOMORROW",
       brandName: "F.B.C CONSULTING",
-      headline: "اكتشف أين تتسرب إيراداتك، وكيف توقفها",
-      subheadline: "بناء أعمال أفضل، تحقيق نمو مستدام.",
-      subtext: "نساعدك على اكتشاف فرص النمو، وتحسين كفاءة أعمالك، واتخاذ قرارات استثمارية أكثر ذكاءً من خلال حلول استشارية مبنية على التحليل والخبرة.",
-      primaryBtn: "احجز جلسة تشخيص",
-      exploreBtn: "استكشف منهجيتنا",
-      scrollHint: "اكتشف مسار النمو"
+      headline: "اكتشف أين تتسرب إيرادات أعمالك، وكيف تحوّل العمليات إلى فرص للنمو.",
+      subheadline: "8 قطاعات مختلفة. منهجية استشارية واحدة. ورؤية أوضح لأداء أعمالك.",
+      subtext: "من العقارات إلى التعليم والرعاية الصحية والصناعة والتجارة، نساعد الشركات على اكتشاف تسرب الإيرادات، وتحليل كفاءة العمليات، وتحديد فرص التحسين والنمو المستدام.",
+      primaryBtn: "ابدأ تقييم أعمالك",
+      exploreBtn: "اكتشف المجالات التي نخدمها",
+      scrollHint: "اكتشف المجالات التي نخدمها"
     },
     about: {
       badge: "عن F.B.C",
@@ -62,30 +62,115 @@ export const translations = {
       }
     },
     expertise: {
-      badge: "القطاعات الموثقة",
-      title: "مجالات الخبرة والقطاعات المخدومة",
-      subtitle: "حلول استشارية متخصصة ومصممة للقطاعات الموثقة في ملف أعمالنا الرسمي والتي تدير عمليات بيعية واستثمارية نشطة.",
+      badge: "8 قطاعات متخصصة",
+      title: "المجالات التي نعمل فيها",
+      subtitle: "لكل قطاع تحدياته التشغيلية ومصادر تسرب الإيرادات الخاصة به. لذلك نطبّق منهجية تقييم متخصصة تساعد كل نشاط على فهم عملياته واكتشاف فرص التحسين.",
+      coreBadge: "CORE INDUSTRY | المجال الأساسي",
+      discoverCta: "ابدأ تقييم هذا المجال",
       sectors: [
         {
-          id: "developers",
-          title: "المطورون العقاريون",
-          titleEn: "Real Estate Developers",
-          desc: "تشخيص تجاري شامل للمشروعات الكبرى، وتدقيق مسار العميل من الحجز المبدئي حتى توقيع العقد، وإيقاف تسريب الإيرادات في التدفقات النقدية.",
-          tag: "Property Developers & Master Planners"
+          id: "real_estate",
+          featured: true,
+          title: "التطوير العقاري والوساطة",
+          titleEn: "Real Estate & Brokerage",
+          desc: "تحليل رحلة العميل من أول استفسار وحتى إتمام التعاقد والتحصيل، مع مراجعة الحجوزات والأقساط والعمولات واكتشاف فرص تسرب الإيرادات.",
+          focusAreas: [
+            "إدارة العملاء المحتملين ومعدلات التحويل",
+            "معاينات العقارات والحجوزات",
+            "العقود والأقساط والدفعات",
+            "حسابات وعمولات الوسطاء"
+          ]
         },
         {
-          id: "brokerages",
-          title: "شركات الوساطة والتسويق العقاري",
-          titleEn: "Real Estate Brokerages",
-          desc: "تسريع وتيرة حركة الصفقات (Deal Velocity)، ورفع معدل تحويل الـ Leads، ومضاعفة إنتاجية مسؤولي المبيعات عبر شبكات التسويق.",
-          tag: "Brokerage Networks & Sales Agencies"
+          id: "education",
+          featured: false,
+          title: "التعليم والتدريب",
+          titleEn: "Education & Training",
+          desc: "تحليل رحلة الطالب من الاستفسار والتسجيل وحتى سداد الرسوم وتجديد الاشتراكات، ومراجعة كفاءة العمليات التعليمية والتدريبية.",
+          focusAreas: [
+            "استفسارات الطلاب والقبول والتسجيل",
+            "تحصيل الرسوم الدراسية والمدفوعات",
+            "تتبع الحضور وإدارة التجديدات",
+            "عقود التدريب المؤسسي للشركات"
+          ]
         },
         {
-          id: "enterprises",
-          title: "المؤسسات التجارية والاستثمارية",
-          titleEn: "Commercial & Investment Enterprises",
-          desc: "تدقيق القمع البيعي للشركات الاستثمارية، وربط ميزانيات الاستحواذ بالعائد الفعلي على الاستثمار، وضمان دقة التنبؤ المالي المستقبلي.",
-          tag: "Commercial Holdings & Investment Funds"
+          id: "healthcare",
+          featured: false,
+          title: "الرعاية الصحية والعيادات",
+          titleEn: "Healthcare & Clinics",
+          desc: "تحليل دورة تقديم الخدمات الصحية بداية من حجز المواعيد والإحالات وحتى المطالبات التأمينية والفواتير والتحصيل.",
+          focusAreas: [
+            "مواعيد المرضى والحجوزات",
+            "إدارة التحويلات والإحالات الطبية",
+            "المطالبات التأمينية والفوترة",
+            "كفاءة التحصيل المالي للمركز"
+          ]
+        },
+        {
+          id: "manufacturing",
+          featured: false,
+          title: "الصناعة والمصانع",
+          titleEn: "Manufacturing & Industrial",
+          desc: "مراجعة دورة العمليات الصناعية والتجارية من طلبات التسعير وأوامر الشراء وحتى الإنتاج والتسليم والمرتجعات والمطالبات.",
+          focusAreas: [
+            "طلبات التسعير (RFQs) وعروض الأسعار",
+            "أوامر الشراء وتدفقات الإنتاج",
+            "إدارة التسليم وسلاسل التوريد",
+            "المرتجعات والمطالبات التشغيلية"
+          ]
+        },
+        {
+          id: "professional_services",
+          featured: false,
+          title: "الخدمات المهنية والاستشارية",
+          titleEn: "Professional & Consulting Services",
+          desc: "تحليل كفاءة تقديم الخدمات وإدارة المشروعات وساعات العمل القابلة للفوترة والعقود والمخرجات واستمرارية العملاء.",
+          focusAreas: [
+            "تحديد نطاق المشروعات والمخرجات",
+            "ساعات العمل القابلة للفوترة",
+            "العقود ثابتة القيمة والزمنية",
+            "استبقاء العملاء وتجديد التعاقدات"
+          ]
+        },
+        {
+          id: "hospitality",
+          featured: false,
+          title: "المطاعم والفنادق والضيافة",
+          titleEn: "Restaurants, Hotels & Hospitality",
+          desc: "مراجعة عمليات الحجوزات والطلبات والإشغال والطاقة الاستيعابية والتسعير ونقاط البيع والتسويات المالية.",
+          focusAreas: [
+            "إدارة الحجوزات والطلبات اليومية",
+            "معدلات الإشغال والطاقة الاستيعابية",
+            "التسعير والعمولات ونقاط البيع (POS)",
+            "التسويات ومطابقة الإيرادات"
+          ]
+        },
+        {
+          id: "retail_ecommerce",
+          featured: false,
+          title: "التجزئة والتجارة الإلكترونية",
+          titleEn: "Retail & E-Commerce",
+          desc: "تحليل رحلة الشراء من زيارة المتجر أو الموقع وحتى الدفع والشحن والمرتجعات، مع اكتشاف فرص تحسين التحويل وزيادة تكرار الشراء.",
+          focusAreas: [
+            "زيارات المتجر وسلال التسوق",
+            "إتمام الطلب وبوابات الدفع",
+            "إدارة الشحن والمرتجعات والاسترداد",
+            "رفع معدلات تكرار الشراء"
+          ]
+        },
+        {
+          id: "saas_technology",
+          featured: false,
+          title: "البرمجيات والتكنولوجيا",
+          titleEn: "Software & Technology",
+          desc: "تحليل رحلة العميل من التجربة المجانية والتفعيل وحتى الاشتراكات والفوترة والتجديد والتوسع في استخدام المنتجات والخدمات التقنية.",
+          focusAreas: [
+            "التجارب المجانية وتفعيل العملاء",
+            "تبني واستخدام المنتج وصفقات الشركات",
+            "الاشتراكات والفوترة الدورية",
+            "التجديدات والتوسع في الحسابات"
+          ]
         }
       ]
     },
@@ -323,12 +408,12 @@ export const translations = {
       badge: "INSIGHT | INVESTMENT | GROWTH",
       slogan: "BUILD BETTER TOMORROW",
       brandName: "F.B.C CONSULTING",
-      headline: "Discover Where Your Revenue Leaks, and How to Stop It",
-      subheadline: "Building Better Business, Creating Sustainable Growth.",
-      subtext: "We help organizations identify untapped growth opportunities, optimize commercial efficiency, and make sharper investment decisions through analytical rigor and proven expertise.",
-      primaryBtn: "Book Diagnostic Session",
-      exploreBtn: "Explore Our Methodology",
-      scrollHint: "Discover The Growth Pathway"
+      headline: "Identify Revenue Leakage. Optimize Operations. Unlock Growth.",
+      subheadline: "8 Industries. One Strategic Approach. Measurable Business Insights.",
+      subtext: "From Real Estate to Education, Healthcare, Manufacturing, Retail, and beyond, we help businesses identify revenue leakage, optimize operational workflows, and unlock sustainable growth.",
+      primaryBtn: "Start Your Business Assessment",
+      exploreBtn: "Explore Industries We Serve",
+      scrollHint: "Discover Industries We Serve"
     },
     about: {
       badge: "About F.B.C",
@@ -354,30 +439,115 @@ export const translations = {
       }
     },
     expertise: {
-      badge: "Documented Sectors",
-      title: "Documented Business Sectors & Expertise",
-      subtitle: "Tailored consulting solutions for organizations managing active sales pipelines and revenue operations.",
+      badge: "8 Specialized Industries",
+      title: "Industries We Serve",
+      subtitle: "Every industry has unique operational challenges and revenue leakage points. We apply a specialized assessment methodology to help businesses understand their workflows and identify opportunities for improvement.",
+      coreBadge: "CORE INDUSTRY | المجال الأساسي",
+      discoverCta: "Assess This Industry",
       sectors: [
         {
-          id: "developers",
-          title: "Real Estate Developers",
-          titleEn: "Real Estate Developers",
-          desc: "Full commercial diagnostic for residential and mixed-use developers, mapping revenue leakage from reservation to contract execution.",
-          tag: "Property Developers & Master Planners"
+          id: "real_estate",
+          featured: true,
+          title: "Real Estate & Brokerage",
+          titleEn: "التطوير العقاري والوساطة",
+          desc: "Full commercial audit from initial inquiry through viewings, bookings, contracts, installments, and broker commissions to eliminate revenue leakage.",
+          focusAreas: [
+            "Lead management & conversion",
+            "Property viewings & reservations",
+            "Contracts, installments & deposits",
+            "Broker commissions tracking"
+          ]
         },
         {
-          id: "brokerages",
-          title: "Real Estate Brokerages",
-          titleEn: "Real Estate Brokerages",
-          desc: "Pipeline deal velocity acceleration, lead qualification auditing, and salesperson productivity index for brokerage networks.",
-          tag: "Brokerage Networks & Sales Agencies"
+          id: "education",
+          featured: false,
+          title: "Education & Training",
+          titleEn: "التعليم والتدريب",
+          desc: "Evaluating the complete student journey from inquiry and enrollment to tuition collection, renewals, and corporate training agreements.",
+          focusAreas: [
+            "Student inquiries & enrollment",
+            "Tuition & fee collection",
+            "Attendance & subscription renewals",
+            "Corporate training contracts"
+          ]
         },
         {
-          id: "enterprises",
-          title: "Commercial & Investment Enterprises",
-          titleEn: "Commercial & Investment Enterprises",
-          desc: "Comprehensive funnel auditing and channel ROI ranking for organizations with active enterprise sales teams.",
-          tag: "Commercial Holdings & Investment Funds"
+          id: "healthcare",
+          featured: false,
+          title: "Healthcare & Clinics",
+          titleEn: "الرعاية الصحية والعيادات",
+          desc: "Auditing clinical operational workflows from patient appointments and referrals through insurance claims, billing, and collections.",
+          focusAreas: [
+            "Patient appointments & bookings",
+            "Referrals coordination",
+            "Insurance claims & billing",
+            "Revenue cycle collections"
+          ]
+        },
+        {
+          id: "manufacturing",
+          featured: false,
+          title: "Manufacturing & Industrial",
+          titleEn: "الصناعة والمصانع",
+          desc: "Reviewing industrial commercial cycles from RFQs, pricing, and purchase orders through production workflows, delivery, and claims.",
+          focusAreas: [
+            "Requests for quotations (RFQs)",
+            "Quotes, pricing & purchase orders",
+            "Production & delivery workflows",
+            "Returns & claims management"
+          ]
+        },
+        {
+          id: "professional_services",
+          featured: false,
+          title: "Professional & Consulting Services",
+          titleEn: "الخدمات المهنية والاستشارية",
+          desc: "Analyzing service delivery efficiency across project scoping, billable hours, fixed or time-based contracts, deliverables, and retention.",
+          focusAreas: [
+            "Project scoping & deliverables",
+            "Billable hours utilization",
+            "Fixed-price & time-based contracts",
+            "Client retention & renewals"
+          ]
+        },
+        {
+          id: "hospitality",
+          featured: false,
+          title: "Restaurants, Hotels & Hospitality",
+          titleEn: "المطاعم والفنادق والضيافة",
+          desc: "Auditing reservations, orders, occupancy and capacity utilization, pricing, POS workflows, settlements, and revenue reconciliation.",
+          focusAreas: [
+            "Reservations & order workflows",
+            "Occupancy & capacity utilization",
+            "Pricing, commissions & POS",
+            "Settlements & reconciliation"
+          ]
+        },
+        {
+          id: "retail_ecommerce",
+          featured: false,
+          title: "Retail & E-Commerce",
+          titleEn: "التجزئة والتجارة الإلكترونية",
+          desc: "Mapping the buyer journey from store or website visits through carts, checkout, shipping, returns, and repeat purchase conversion.",
+          focusAreas: [
+            "Store & website visits",
+            "Shopping carts & checkout",
+            "Shipping, returns & refunds",
+            "Repeat purchase retention"
+          ]
+        },
+        {
+          id: "saas_technology",
+          featured: false,
+          title: "Software & Technology",
+          titleEn: "البرمجيات والتكنولوجيا",
+          desc: "Evaluating customer progression from free trials and activation through product usage, enterprise deals, billing, renewals, and expansion.",
+          focusAreas: [
+            "Free trials & customer activation",
+            "Product usage & enterprise deals",
+            "Billing & subscriptions",
+            "Renewals & account expansion"
+          ]
         }
       ]
     },

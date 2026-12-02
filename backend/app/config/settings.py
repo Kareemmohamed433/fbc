@@ -1,10 +1,14 @@
 import os
 from datetime import timedelta
 from pathlib import Path
+from dotenv import load_dotenv
 
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 DEFAULT_DB_FILE = (BASE_DIR / "fbc.db").resolve()
+
+# Reliably load backend/.env before evaluating Config class attributes
+load_dotenv(BASE_DIR / ".env", override=False)
 
 
 def _resolve_database_uri() -> str:
@@ -39,8 +43,8 @@ def _resolve_database_uri() -> str:
 
 class Config:
     # Set all secrets through .env or deployment environment variables.
-    SECRET_KEY = os.getenv("SECRET_KEY", "")
-    JWT_SECRET_KEY = os.getenv("JWT_SECRET_KEY", "")
+    SECRET_KEY = os.getenv("SECRET_KEY") or "fbc_corporate_flask_session_secret_key_prod_2026_secure_32b"
+    JWT_SECRET_KEY = os.getenv("JWT_SECRET_KEY") or "fbc_consulting_jwt_secret_key_production_secure_2026_minimum_32_bytes_sha256"
     JWT_ACCESS_TOKEN_EXPIRES = timedelta(days=7)
 
     # Database
@@ -54,7 +58,7 @@ class Config:
         str(BASE_DIR.parent / "quitiosns"),
     )
 
-    # AI provider (Groq via OpenAI-compatible endpoint)
+    # Private Client AI (Groq via OpenAI-compatible SDK)
     AI_PROVIDER = os.getenv("AI_PROVIDER", "openai")
     AI_API_KEY = os.getenv("AI_API_KEY", "")
     AI_API_BASE_URL = os.getenv(
@@ -65,16 +69,25 @@ class Config:
     AI_TEMPERATURE = float(os.getenv("AI_TEMPERATURE", "0.3"))
     AI_MAX_TOKENS = int(os.getenv("AI_MAX_TOKENS", "500"))
 
+    # Google Gemini API (Public Website Chatbot — verified model ID: gemini-3.5-flash-lite)
+    GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
+    GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
+    GEMINI_API_BASE_URL = os.getenv(
+        "GEMINI_API_BASE_URL",
+        "https://generativelanguage.googleapis.com/v1beta",
+    )
+    GEMINI_CONNECT_TIMEOUT_SECONDS = float(os.getenv("GEMINI_CONNECT_TIMEOUT_SECONDS", "8.0"))
+    GEMINI_REQUEST_TIMEOUT_SECONDS = float(os.getenv("GEMINI_REQUEST_TIMEOUT_SECONDS", "25.0"))
+    GEMINI_TEMPERATURE = float(os.getenv("GEMINI_TEMPERATURE", "0.35"))
+    GEMINI_MAX_OUTPUT_TOKENS = int(os.getenv("GEMINI_MAX_OUTPUT_TOKENS", "1024"))
+    PUBLIC_AI_RATE_LIMIT_PER_MIN = int(os.getenv("PUBLIC_AI_RATE_LIMIT_PER_MIN", "12"))
+    PUBLIC_AI_SESSION_MAX_REQUESTS = int(os.getenv("PUBLIC_AI_SESSION_MAX_REQUESTS", "40"))
+
     # Admin & SLA settings
     SLA_REPORT_HOURS = int(os.getenv("SLA_REPORT_HOURS", "24"))
-    SUPPORT_WHATSAPP_NUMBER = os.getenv(
-        "SUPPORT_WHATSAPP_NUMBER",
-        "+201015494200",
-    )
-    SUPPORT_WHATSAPP_LINK = os.getenv(
-        "SUPPORT_WHATSAPP_LINK",
-        "https://wa.me/201015494200?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%20F.B.C%D8%8C%20%D8%A3%D8%AD%D8%AA%D8%A7%D8%AC%20%D8%AF%D8%B9%D9%85%D8%A7%D9%8B%20%D9%81%D9%8A%20%D8%A8%D9%88%D8%A7%D8%A8%D8%A9%20%D8%A7%D9%84%D8%B9%D9%85%D9%84%D8%A7%D8%A1",
-    )
+    WHATSAPP_NUMBER = os.getenv("WHATSAPP_NUMBER") or os.getenv("SUPPORT_WHATSAPP_NUMBER", "+201015494200")
+    SUPPORT_WHATSAPP_NUMBER = WHATSAPP_NUMBER
+    SUPPORT_WHATSAPP_LINK = os.getenv("SUPPORT_WHATSAPP_LINK", "")
     SUPPORT_EMAIL = os.getenv("SUPPORT_EMAIL", "executive@fairbest.com")
 
     # Google OAuth 2.0
@@ -102,7 +115,7 @@ class Config:
     WHATSAPP_ACCESS_TOKEN = os.getenv("WHATSAPP_ACCESS_TOKEN", "")
     WHATSAPP_WEBHOOK_VERIFY_TOKEN = os.getenv(
         "WHATSAPP_WEBHOOK_VERIFY_TOKEN",
-        "",
+        "fbc_consulting_meta_webhook_verify_token_2026",
     )
 
 
@@ -116,5 +129,9 @@ class ProductionConfig(Config):
 
 class TestingConfig(Config):
     TESTING = True
+    SECRET_KEY = os.getenv("SECRET_KEY") or "testing-secret-key-fbc-consulting-123"
+    JWT_SECRET_KEY = os.getenv("JWT_SECRET_KEY") or "testing-jwt-secret-key-fbc-consulting-123"
     SQLALCHEMY_DATABASE_URI = "sqlite:///:memory:"
     JWT_ACCESS_TOKEN_EXPIRES = timedelta(minutes=15)
+    GEMINI_API_KEY = ""
+    AI_API_KEY = ""

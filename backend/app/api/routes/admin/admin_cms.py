@@ -5,6 +5,7 @@ from app.config.extensions import db
 from app.core.permissions import roles_required
 from app.models.support_settings import SupportSettings
 from app.models.audit_log import AuditLog
+from app.services.public_knowledge_service import PublicKnowledgeService
 
 admin_cms_bp = Blueprint('admin_cms', __name__)
 
@@ -90,6 +91,7 @@ def update_cms_content():
         ip_address=request.remote_addr
     )
     db.session.commit()
+    PublicKnowledgeService.invalidate_cache()
 
     return jsonify({
         'message': 'تم حفظ وتحديث محتوى الموقع بنجاح',

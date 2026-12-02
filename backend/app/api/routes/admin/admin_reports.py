@@ -534,6 +534,26 @@ def reanalyze_report(current_user, report_id):
     return jsonify({'message': "تمت إعادة تشغيل التحليل الاستشاري في الخلفية بنجاح"}), 200
 
 
+@admin_reports_bp.route('/reprocess-all', methods=['POST'])
+@manager_required
+def reprocess_all_reports_and_documents(current_user):
+    """Non-destructively extract and index all existing approved reports and attachments missing RAG chunks."""
+    summary = IntelligentReportService.reprocess_all_unindexed()
+    AuditLog.log(
+        action="REPORTS_REPROCESS_ALL",
+        entity_type='report',
+        entity_id='batch',
+        user=current_user,
+        details=summary,
+        ip_address=request.remote_addr
+    )
+    db.session.commit()
+    return jsonify({
+        'message': "تمت معالجة وفهرسة التقارير والمستندات غير المفهرسة بنجاح",
+        'summary': summary
+    }), 200
+
+
 @admin_reports_bp.route('/assessment/<assessment_id>', methods=['GET'])
 @admin_required
 def get_assessment_reports(current_user, assessment_id):

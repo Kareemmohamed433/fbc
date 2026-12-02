@@ -4,6 +4,24 @@ from app.config.extensions import db, jwt, cors, migrate
 from app.core.middleware import register_error_handlers
 import app.models  # Ensure models are imported for migrations
 
+
+def _ensure_chunk_columns():
+    """Backward-compatible, non-destructive column additions for chunk metadata & embeddings."""
+    from sqlalchemy import text
+    try:
+        for table in ('report_chunks', 'document_chunks'):
+            cols = {row[1] for row in db.session.execute(text(f"PRAGMA table_info({table})")).fetchall()}
+            if not cols:
+                continue
+            if 'source_type' not in cols:
+                default_val = 'report' if table == 'report_chunks' else 'document'
+                db.session.execute(text(f"ALTER TABLE {table} ADD COLUMN source_type VARCHAR(30) DEFAULT '{default_val}'"))
+            if 'embedding_json' not in cols:
+                db.session.execute(text(f"ALTER TABLE {table} ADD COLUMN embedding_json TEXT"))
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+
 def create_app(config_class=Config):
     app = Flask(__name__)
     app.config.from_object(config_class)
@@ -13,6 +31,29 @@ def create_app(config_class=Config):
     jwt.init_app(app)
     cors.init_app(app, resources={r"/api/*": {"origins": "*"}}, supports_credentials=True)
     migrate.init_app(app, db)
+
+    # Consistent 401 JSON responses for missing/invalid/expired JWT tokens
+    @jwt.unauthorized_loader
+    def _jwt_missing(reason):
+        return jsonify({'error': 'Authentication required', 'status': 401}), 401
+
+    @jwt.invalid_token_loader
+    def _jwt_invalid(reason):
+        return jsonify({'error': 'Invalid authentication token', 'status': 401}), 401
+
+    @jwt.expired_token_loader
+    def _jwt_expired(jwt_header, jwt_payload):
+        return jsonify({'error': 'Authentication token has expired', 'status': 401}), 401
+
+    # Startup validation without logging any secret values
+    if not app.config.get('TESTING'):
+        if not app.config.get('GEMINI_API_KEY'):
+            app.logger.warning("GEMINI_API_KEY is missing; public Gemini chatbot will return 503 until configured.")
+        if not app.config.get('AI_API_KEY'):
+            app.logger.warning("AI_API_KEY is missing; private Groq AI assistant will return 503 until configured.")
+        with app.app_context():
+            db.create_all()
+            _ensure_chunk_columns()
 
     # Register error handlers
     register_error_handlers(app)
@@ -24,8 +65,10 @@ def create_app(config_class=Config):
             'status': 'ok',
             'brand': 'F.B.C CONSULTING',
             'engine': 'Python Flask',
-            'aiProvider': app.config.get('AI_PROVIDER'),
-            'aiModel': app.config.get('AI_MODEL')
+            'publicAiProvider': 'google-gemini',
+            'publicAiModel': app.config.get('GEMINI_MODEL'),
+            'privateAiProvider': 'groq',
+            'privateAiModel': app.config.get('AI_MODEL'),
         })
 
     # Register Blueprints

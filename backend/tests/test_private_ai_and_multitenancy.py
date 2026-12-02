@@ -170,13 +170,27 @@ def test_intelligent_report_analysis_lifecycle(app, client, two_clients, admin_u
         assert rep.status == 'completed'
 
 
-def test_strict_multi_tenant_isolation(app, client, two_clients, admin_user):
+def test_strict_multi_tenant_isolation(app, client, two_clients, admin_user, monkeypatch):
     """
     CRITICAL TEST:
     Strictly verify multi-tenant isolation between Client A and Client B.
     - Client A can only access Report A and Analysis A.
     - Client B cannot access Report A, File A, Analysis A, or Conversations of A.
     """
+    from app.services.grok_client import GrokClient
+
+    captured_prompts = []
+
+    def fake_grok(cls, messages, **kwargs):
+        captured_prompts.append(messages[0]["content"])
+        return {
+            "content": "استناداً إلى التقرير [صفحة 1]، حققت ألفا إيرادات 10 مليون ريال مع هامش ربح 45%.",
+            "model": "grok-3-mini",
+            "usage": {"total_tokens": 55},
+        }
+
+    monkeypatch.setattr(GrokClient, "chat_completions", classmethod(fake_grok))
+
     ca = two_clients['client_a']
     cb = two_clients['client_b']
 
@@ -325,11 +339,11 @@ def test_strict_multi_tenant_isolation(app, client, two_clients, admin_user):
     msg_data = a_send_res.get_json()
     assert 'assistant_message' in msg_data
     # Verify assistant message has citations
-    citations = msg_data['assistant_message'].get('citations', [])
+    citations = msg_data['assistant_message'].get('citations') or msg_data['assistant_message'].get('sources', [])
     assert len(citations) > 0
     # Citations must only point to Report A, NEVER Report B
     for cite in citations:
-        assert cite['report_id'] == rep_a_id
+        assert cite.get('reportId') == rep_a_id or cite.get('report_id') == rep_a_id
 
     # 9. Verify database records: conversation and messages belong to user_a
     with app.app_context():

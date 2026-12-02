@@ -193,6 +193,9 @@ export const paymentApi = {
 export const reportApi = {
   getReports: () => request<{ reports: Report[] }>('/reports'),
   getReport: (id: string) => request<{ report: Report }>(`/reports/${id}`),
+  downloadReport: (id: string, filename?: string) =>
+    downloadFile(`/reports/${id}/file?download=true`, filename || `FBC_Report_${id.slice(0, 8)}.pdf`),
+  getReportBlobUrl: (id: string) => fetchPdfBlobUrl(`/reports/${id}/file?download=false`),
   getFileUrl: (id: string, download = false) => `/api/v1/reports/${id}/file${download ? '?download=true' : ''}`,
   getReportAnalysis: (id: string) => request<{ analysis: any }>(`/reports/${id}/analysis`)
 };
@@ -219,11 +222,26 @@ export const supportApi = {
   getSupportInfo: () => request<SupportInfo>('/support')
 };
 
+export interface PublicAiResponse {
+  message: string;
+  model?: string;
+  provider?: string;
+  whatsappAction?: {
+    label: string;
+    url: string;
+    phone?: string;
+  };
+}
+
 export const aiApi = {
-  chat: (message: string, history: Array<{ role: 'user' | 'assistant'; content: string }> = []) =>
-    request<{ message: string; model?: string }>('/ai/chat', {
+  chat: (
+    message: string,
+    history: Array<{ role: 'user' | 'assistant'; content: string }> = [],
+    sessionId?: string
+  ) =>
+    request<PublicAiResponse>('/ai/chat', {
       method: 'POST',
-      body: JSON.stringify({ message, history })
+      body: JSON.stringify({ message, history, sessionId })
     })
 };
 
@@ -319,6 +337,8 @@ export const adminApi = {
   reviewReport: (id: string, data: { action: 'approve' | 'reject'; notes?: string }) =>
     request<any>(`/admin/reports/${id}/review`, { method: 'PUT', body: JSON.stringify(data) }),
   dispatchReport: (id: string) => request<any>(`/admin/reports/${id}/dispatch`, { method: 'POST' }),
+  downloadReport: (id: string, filename?: string) =>
+    downloadFile(`/admin/reports/${id}/file?download=true`, filename || `FBC_Report_${id.slice(0, 8)}.pdf`),
   getReportFileUrl: (id: string, download = false) =>
     `/api/v1/admin/reports/${id}/file${download ? '?download=true' : ''}`,
   getAssessmentReports: (assessmentId: string) =>

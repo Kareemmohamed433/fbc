@@ -27,3 +27,7 @@ class UnauthorizedError(APIError):
 class ForbiddenError(APIError):
     def __init__(self, message: str = "Permission denied"):
         super().__init__(message, status_code=403)
+
+class ExternalServiceError(APIError):
+    def __init__(self, message: str = "AI service is temporarily unavailable", status_code: int = 503, payload: dict = None):
+        super().__init__(message, status_code=status_code, payload=payload)

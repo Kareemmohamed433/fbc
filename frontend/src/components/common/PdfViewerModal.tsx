@@ -6,10 +6,10 @@ import {
   ZoomOut,
   Maximize2,
   Minimize2,
-  RotateCcw,
   FileText,
   AlertCircle
 } from 'lucide-react';
+import { useLanguage } from '../../contexts/LanguageContext';
 
 interface PdfViewerModalProps {
   isOpen: boolean;
@@ -30,11 +30,11 @@ export const PdfViewerModal: React.FC<PdfViewerModalProps> = ({
   isLoading = false,
   onDownload
 }) => {
+  const { dir, bi } = useLanguage();
   const [zoom, setZoom] = useState<number>(100);
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
 
   useEffect(() => {
-    // Reset zoom when opening
     if (isOpen) {
       setZoom(100);
       setIsFullscreen(false);
@@ -52,11 +52,11 @@ export const PdfViewerModal: React.FC<PdfViewerModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/85 backdrop-blur-md animate-fade-in">
-      <div 
+    <div dir={dir} className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/85 backdrop-blur-md animate-fade-in">
+      <div
         className={`bg-[#141414] border border-[#2D2D2D] rounded-2xl flex flex-col overflow-hidden shadow-2xl transition-all duration-300 ${
-          isFullscreen 
-            ? 'w-full h-full rounded-none fixed inset-0 z-50' 
+          isFullscreen
+            ? 'w-full h-full rounded-none fixed inset-0 z-50'
             : 'w-full max-w-5xl h-[92vh]'
         }`}
       >
@@ -81,7 +81,7 @@ export const PdfViewerModal: React.FC<PdfViewerModalProps> = ({
                 onClick={handleZoomOut}
                 disabled={zoom <= 50}
                 className="p-1 text-neutral-400 hover:text-white disabled:opacity-30 rounded hover:bg-[#222]"
-                title="تصغير"
+                title={bi('تصغير', 'Zoom out')}
               >
                 <ZoomOut className="w-3.5 h-3.5" />
               </button>
@@ -89,7 +89,7 @@ export const PdfViewerModal: React.FC<PdfViewerModalProps> = ({
                 type="button"
                 onClick={handleResetZoom}
                 className="px-2 py-0.5 font-mono text-[#C6A15B] hover:text-white"
-                title="إعادة ضبط الحجم"
+                title={bi('إعادة ضبط الحجم', 'Reset zoom')}
               >
                 {zoom}%
               </button>
@@ -98,7 +98,7 @@ export const PdfViewerModal: React.FC<PdfViewerModalProps> = ({
                 onClick={handleZoomIn}
                 disabled={zoom >= 200}
                 className="p-1 text-neutral-400 hover:text-white disabled:opacity-30 rounded hover:bg-[#222]"
-                title="تكبير"
+                title={bi('تكبير', 'Zoom in')}
               >
                 <ZoomIn className="w-3.5 h-3.5" />
               </button>
@@ -109,7 +109,7 @@ export const PdfViewerModal: React.FC<PdfViewerModalProps> = ({
               type="button"
               onClick={toggleFullscreen}
               className="p-2 text-neutral-400 hover:text-white hover:bg-[#222] rounded-xl transition-colors"
-              title={isFullscreen ? 'تصغير الشاشة' : 'ملء الشاشة'}
+              title={isFullscreen ? bi('تصغير الشاشة', 'Exit fullscreen') : bi('ملء الشاشة', 'Fullscreen')}
             >
               {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
             </button>
@@ -122,7 +122,7 @@ export const PdfViewerModal: React.FC<PdfViewerModalProps> = ({
                 className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#C6A15B] hover:bg-[#dfba73] text-black text-xs font-bold transition-all shadow-sm"
               >
                 <Download className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">تحميل PDF</span>
+                <span className="hidden sm:inline">{bi('تحميل PDF', 'Download PDF')}</span>
               </button>
             )}
 
@@ -131,7 +131,7 @@ export const PdfViewerModal: React.FC<PdfViewerModalProps> = ({
               type="button"
               onClick={onClose}
               className="p-2 text-neutral-400 hover:text-white hover:bg-[#222] rounded-xl transition-colors"
-              title="إغلاق"
+              title={bi('إغلاق', 'Close')}
             >
               <X className="w-5 h-5" />
             </button>
@@ -143,10 +143,12 @@ export const PdfViewerModal: React.FC<PdfViewerModalProps> = ({
           {isLoading ? (
             <div className="flex flex-col items-center justify-center space-y-3">
               <div className="w-10 h-10 border-2 border-[#C6A15B] border-t-transparent rounded-full animate-spin" />
-              <p className="text-xs text-[#C6A15B] font-mono">جاري تحميل مستند PDF المشفر...</p>
+              <p className="text-xs text-[#C6A15B] font-mono">
+                {bi('جاري تحميل مستند PDF المشفر...', 'Loading encrypted PDF document...')}
+              </p>
             </div>
           ) : blobUrl ? (
-            <div 
+            <div
               className="w-full h-full flex justify-center transition-transform duration-200"
               style={{ transform: `scale(${zoom / 100})`, transformOrigin: 'top center' }}
             >
@@ -159,7 +161,7 @@ export const PdfViewerModal: React.FC<PdfViewerModalProps> = ({
           ) : (
             <div className="text-center p-8 space-y-2 text-neutral-400">
               <AlertCircle className="w-10 h-10 text-amber-500 mx-auto" />
-              <p className="text-sm">تعذر فتح ملف المستند</p>
+              <p className="text-sm">{bi('تعذر فتح ملف المستند', 'Unable to open document')}</p>
             </div>
           )}
         </div>

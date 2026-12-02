@@ -4,11 +4,11 @@ import {
   Eye,
   Download,
   Calendar,
-  ShieldCheck,
   AlertCircle,
   Paperclip
 } from 'lucide-react';
 import { assessmentApi } from '../../services/api';
+import { useLanguage } from '../../contexts/LanguageContext';
 import { AssessmentDocument } from '../../types';
 import { PdfViewerModal } from './PdfViewerModal';
 
@@ -17,6 +17,7 @@ interface AssessmentDocumentsSectionProps {
 }
 
 export const AssessmentDocumentsSection: React.FC<AssessmentDocumentsSectionProps> = ({ assessmentId }) => {
+  const { bi, formatDate, formatNumber } = useLanguage();
   const [documents, setDocuments] = useState<AssessmentDocument[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
@@ -43,7 +44,7 @@ export const AssessmentDocumentsSection: React.FC<AssessmentDocumentsSectionProp
       }
       setDocuments(res.documents || []);
     } catch (err: any) {
-      setError(err.message || 'تعذر تحميل المستندات المرفقة');
+      setError(err.message || bi('تعذر تحميل المستندات المرفقة', 'Unable to load attached documents'));
     } finally {
       setIsLoading(false);
     }
@@ -59,7 +60,7 @@ export const AssessmentDocumentsSection: React.FC<AssessmentDocumentsSectionProp
       const blobUrl = await assessmentApi.getDocumentBlobUrl(doc.assessmentId, doc.id);
       setViewerBlobUrl(blobUrl);
     } catch (err: any) {
-      alert(err.message || 'فشل فتح مستند PDF');
+      alert(err.message || bi('فشل فتح مستند PDF', 'Failed to open PDF document'));
       setIsViewerOpen(false);
     } finally {
       setIsViewerLoading(false);
@@ -70,7 +71,7 @@ export const AssessmentDocumentsSection: React.FC<AssessmentDocumentsSectionProp
     try {
       await assessmentApi.downloadDocument(doc.assessmentId, doc.id, doc.originalFilename);
     } catch (err: any) {
-      alert(err.message || 'فشل تنزيل المستند');
+      alert(err.message || bi('فشل تنزيل المستند', 'Failed to download document'));
     }
   };
 
@@ -83,17 +84,20 @@ export const AssessmentDocumentsSection: React.FC<AssessmentDocumentsSectionProp
           </div>
           <div>
             <h3 className="text-base font-bold text-white font-heading">
-              المستندات والملفات المرفقة
+              {bi('المستندات والملفات المرفقة', 'Attached Documents & Files')}
             </h3>
             <p className="text-xs text-neutral-400">
-              ملفات التدقيق والتقارير المرفقة بالفحص التشخيصي لشركتك
+              {bi(
+                'ملفات التدقيق والتقارير المرفقة بالفحص التشخيصي لشركتك',
+                'Audit files and reports attached to your company diagnostic assessment'
+              )}
             </p>
           </div>
         </div>
 
         {documents.length > 0 && (
           <span className="text-xs font-mono text-[#C6A15B] bg-[#C6A15B]/10 px-2.5 py-1 rounded-lg border border-[#C6A15B]/20">
-            {documents.length} مستندات
+            {formatNumber(documents.length)} {bi('مستندات', 'documents')}
           </span>
         )}
       </div>
@@ -101,7 +105,9 @@ export const AssessmentDocumentsSection: React.FC<AssessmentDocumentsSectionProp
       {isLoading ? (
         <div className="p-8 text-center bg-[#151515] border border-[#222] rounded-2xl">
           <div className="w-6 h-6 border-2 border-[#C6A15B] border-t-transparent rounded-full animate-spin mx-auto mb-2" />
-          <p className="text-xs text-neutral-400 font-mono">جاري جلب الملفات والمستندات...</p>
+          <p className="text-xs text-neutral-400 font-mono">
+            {bi('جاري جلب الملفات والمستندات...', 'Loading files and documents...')}
+          </p>
         </div>
       ) : error ? (
         <div className="p-4 bg-red-950/20 border border-red-800/40 rounded-xl text-xs text-red-300 flex items-center gap-2">
@@ -111,9 +117,14 @@ export const AssessmentDocumentsSection: React.FC<AssessmentDocumentsSectionProp
       ) : documents.length === 0 ? (
         <div className="p-8 text-center bg-[#141414] border border-[#222] rounded-2xl space-y-2">
           <FileText className="w-8 h-8 text-neutral-600 mx-auto" />
-          <p className="text-sm font-medium text-neutral-300">لا توجد ملفات أو مستندات مرفقة حالياً</p>
+          <p className="text-sm font-medium text-neutral-300">
+            {bi('لا توجد ملفات أو مستندات مرفقة حالياً', 'No attached files or documents yet')}
+          </p>
           <p className="text-xs text-neutral-500">
-            المستندات والفحوصات المرفقة من قبل المستشارين ستظهر هنا مباشرة فور إرفاقها.
+            {bi(
+              'المستندات والفحوصات المرفقة من قبل المستشارين ستظهر هنا مباشرة فور إرفاقها.',
+              'Documents and audits uploaded by our consultants will appear here as soon as they are attached.'
+            )}
           </p>
         </div>
       ) : (
@@ -147,7 +158,7 @@ export const AssessmentDocumentsSection: React.FC<AssessmentDocumentsSectionProp
 
                 <div className="flex items-center gap-2 text-[11px] text-neutral-500 pt-1 font-mono">
                   <Calendar className="w-3.5 h-3.5 text-[#C6A15B]" />
-                  <span>{doc.createdAt ? doc.createdAt.slice(0, 10) : '—'}</span>
+                  <span>{doc.createdAt ? formatDate(doc.createdAt) : '—'}</span>
                   {doc.uploaderName && (
                     <>
                       <span>•</span>
@@ -165,7 +176,7 @@ export const AssessmentDocumentsSection: React.FC<AssessmentDocumentsSectionProp
                   className="flex-1 py-2 px-3 rounded-xl bg-[#1F1F1F] hover:bg-[#282828] text-white hover:text-[#C6A15B] text-xs font-bold transition-colors flex items-center justify-center gap-1.5 border border-[#303030]"
                 >
                   <Eye className="w-3.5 h-3.5" />
-                  <span>عرض الملف</span>
+                  <span>{bi('عرض الملف', 'View File')}</span>
                 </button>
 
                 <button
@@ -174,7 +185,7 @@ export const AssessmentDocumentsSection: React.FC<AssessmentDocumentsSectionProp
                   className="flex-1 py-2 px-3 rounded-xl bg-[#C6A15B] hover:bg-[#dfba73] text-black text-xs font-bold transition-all flex items-center justify-center gap-1.5 shadow-sm"
                 >
                   <Download className="w-3.5 h-3.5" />
-                  <span>تنزيل PDF</span>
+                  <span>{bi('تنزيل PDF', 'Download PDF')}</span>
                 </button>
               </div>
             </div>

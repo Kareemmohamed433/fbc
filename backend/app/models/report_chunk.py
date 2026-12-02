@@ -17,7 +17,9 @@ class ReportChunk(db.Model):
     page_number = db.Column(db.Integer, nullable=False, default=1)
     chunk_index = db.Column(db.Integer, nullable=False, default=0)
     section_title = db.Column(db.String(255), nullable=True)
+    source_type = db.Column(db.String(30), default='report')
     content = db.Column(db.Text, nullable=False)
+    embedding_json = db.Column(db.Text, nullable=True)
     token_count = db.Column(db.Integer, default=0)
 
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
@@ -37,7 +39,9 @@ class ReportChunk(db.Model):
             'pageNumber': self.page_number,
             'chunkIndex': self.chunk_index,
             'sectionTitle': self.section_title,
+            'sourceType': self.source_type or 'report',
             'content': self.content,
+            'hasEmbedding': bool(self.embedding_json),
             'tokenCount': self.token_count,
             'createdAt': self.created_at.isoformat() if self.created_at else None
         }

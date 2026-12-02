@@ -10,6 +10,7 @@ from app.models.assessment_question import AssessmentSection, AssessmentQuestion
 from app.models.assessment import Assessment
 from app.models.assessment_answer import AssessmentAnswer
 from app.models.assessment_document import AssessmentDocument
+from app.models.document_chunk import DocumentChunk
 from app.models.report import Report
 from app.models.report_analysis import ReportAnalysis
 from app.models.report_chunk import ReportChunk
@@ -38,6 +39,7 @@ __all__ = [
     'Assessment',
     'AssessmentAnswer',
     'AssessmentDocument',
+    'DocumentChunk',
     'Report',
     'ReportAnalysis',
     'ReportChunk',

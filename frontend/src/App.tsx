@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Language, normalizeRole } from './types';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
+import { LanguageProvider, useLanguage } from './contexts/LanguageContext';
 import { CinematicIntro } from './components/CinematicIntro';
 import { Header } from './components/Header';
 import { Hero } from './components/Hero';
@@ -50,11 +51,7 @@ import { useScrollReveal } from './components/ui/useScrollReveal';
 
 const MainAppContent: React.FC = () => {
   const { user, isAuthenticated, isLoading } = useAuth();
-
-  const [lang, setLang] = useState<Language>(() => {
-    const saved = localStorage.getItem('fbc_lang');
-    return (saved === 'en' || saved === 'ar') ? saved : 'ar';
-  });
+  const { lang, toggleLang: toggleLanguage } = useLanguage();
 
   const [showIntro, setShowIntro] = useState<boolean>(() => {
     return sessionStorage.getItem('fbc_intro_seen') !== 'true';
@@ -80,12 +77,6 @@ const MainAppContent: React.FC = () => {
 
   useScrollReveal();
 
-  useEffect(() => {
-    document.documentElement.lang = lang;
-    document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
-    localStorage.setItem('fbc_lang', lang);
-  }, [lang]);
-
   // URL Hash router check
   useEffect(() => {
     const handleHash = () => {
@@ -104,10 +95,6 @@ const MainAppContent: React.FC = () => {
     window.addEventListener('hashchange', handleHash);
     return () => window.removeEventListener('hashchange', handleHash);
   }, [isAuthenticated, user?.role]);
-
-  const toggleLanguage = () => {
-    setLang(prev => (prev === 'ar' ? 'en' : 'ar'));
-  };
 
   const handleOpenAuth = (mode: 'login' | 'register') => {
     setAuthModal({ isOpen: true, mode });
@@ -272,9 +259,9 @@ const MainAppContent: React.FC = () => {
               <About lang={lang} />
             </div>
 
-            {/* Expertise Section */}
+            {/* Expertise / Industries We Serve Section */}
             <div className="reveal-on-scroll">
-              <Expertise lang={lang} />
+              <Expertise lang={lang} onOpenAuth={handleOpenAuth} />
             </div>
 
             {/* Approach Section */}
@@ -293,7 +280,7 @@ const MainAppContent: React.FC = () => {
             </div>
           </main>
 
-          <Footer lang={lang} onOpenAuth={handleOpenAuth} />
+          <Footer lang={lang} onOpenAuth={handleOpenAuth} onToggleLang={toggleLanguage} />
         </>
       )}
 
@@ -323,9 +310,11 @@ const MainAppContent: React.FC = () => {
 
 export const App: React.FC = () => {
   return (
-    <AuthProvider>
-      <MainAppContent />
-    </AuthProvider>
+    <LanguageProvider>
+      <AuthProvider>
+        <MainAppContent />
+      </AuthProvider>
+    </LanguageProvider>
   );
 };
 

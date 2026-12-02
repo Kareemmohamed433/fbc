@@ -90,6 +90,13 @@ class DocumentService:
         db.session.add(doc)
         db.session.commit()
 
+        # Index uploaded attachment PDF into tenant-isolated DocumentChunk table for Private AI
+        try:
+            from app.services.intelligent_report_service import IntelligentReportService
+            IntelligentReportService.index_assessment_document(doc)
+        except Exception as e:
+            logger.warning(f"Attachment indexing warning for document {doc.id}: {e}")
+
         # Audit log
         AuditLog.log(
             action="ASSESSMENT_DOCUMENT_UPLOADED",
@@ -174,6 +181,10 @@ class DocumentService:
             user=current_user,
             details={'title': doc.title, 'assessmentId': doc.assessment_id}
         )
+
+        # Remove indexed chunks explicitly to prevent stale RAG context
+        from app.models.document_chunk import DocumentChunk
+        DocumentChunk.query.filter_by(document_id=doc.id).delete()
 
         db.session.delete(doc)
         db.session.commit()

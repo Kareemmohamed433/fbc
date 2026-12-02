@@ -2,32 +2,26 @@ import React, { useState, useEffect } from 'react';
 import {
   ClipboardCheck,
   Search,
-  Filter,
-  UserCheck,
   FileText,
   Upload,
   CheckCircle,
-  XCircle,
-  Clock,
-  Send,
   Eye,
   X,
-  AlertCircle,
   Download,
   FileSpreadsheet,
   Trash2,
   Paperclip,
   Sparkles,
   BrainCircuit,
-  CheckCircle2,
   RefreshCw,
-  Edit3,
   Save
 } from 'lucide-react';
 import { adminApi, sectorApi } from '../../services/api';
+import { useLanguage } from '../../contexts/LanguageContext';
 import { PdfViewerModal } from '../../components/common/PdfViewerModal';
 
 export const AdminAssessments: React.FC = () => {
+  const { lang, dir, bi, formatDate, formatNumber } = useLanguage();
   const [assessments, setAssessments] = useState<any[]>([]);
   const [sectors, setSectors] = useState<any[]>([]);
   const [teamMembers, setTeamMembers] = useState<any[]>([]);
@@ -139,7 +133,7 @@ export const AdminAssessments: React.FC = () => {
       fetchAssessmentDocs(id);
       fetchAssessmentReports(id);
     } catch (err) {
-      alert('فشل في جلب تفاصيل الفحص');
+      alert(bi('فشل في جلب تفاصيل الفحص', 'Failed to load assessment details'));
     }
   };
 
@@ -152,7 +146,7 @@ export const AdminAssessments: React.FC = () => {
       const res = await adminApi.getReportAnalysis(report.id);
       setReviewAnalysis(res.analysis);
     } catch (err: any) {
-      setMessage({ text: err.message || 'فشل جلب تفاصيل التحليل الذكي', type: 'error' });
+      setMessage({ text: err.message || bi('فشل جلب تفاصيل التحليل الذكي', 'Failed to load AI analysis'), type: 'error' });
     } finally {
       setIsLoadingAnalysisReview(false);
     }
@@ -163,9 +157,9 @@ export const AdminAssessments: React.FC = () => {
     setIsSavingAnalysis(true);
     try {
       await adminApi.updateReportAnalysis(reviewReport.id, reviewAnalysis);
-      setMessage({ text: 'تم حفظ تعديلات التحليل الذكي بنجاح', type: 'success' });
+      setMessage({ text: bi('تم حفظ تعديلات التحليل الذكي بنجاح', 'AI analysis updates saved successfully'), type: 'success' });
     } catch (err: any) {
-      setMessage({ text: err.message || 'فشل حفظ التعديلات', type: 'error' });
+      setMessage({ text: err.message || bi('فشل حفظ التعديلات', 'Failed to save updates'), type: 'error' });
     } finally {
       setIsSavingAnalysis(false);
     }
@@ -175,14 +169,14 @@ export const AdminAssessments: React.FC = () => {
     setIsApprovingReport(true);
     try {
       await adminApi.reviewReport(reportId, { action: 'approve' });
-      setMessage({ text: 'تم اعتماد التقرير ونشره للعميل بنجاح', type: 'success' });
+      setMessage({ text: bi('تم اعتماد التقرير ونشره للعميل بنجاح', 'Report approved and published to client'), type: 'success' });
       setIsAnalysisReviewOpen(false);
       if (selectedAssessment) {
         fetchAssessmentReports(selectedAssessment.id);
         handleOpenDetail(selectedAssessment.id);
       }
     } catch (err: any) {
-      setMessage({ text: err.message || 'فشل اعتماد التقرير', type: 'error' });
+      setMessage({ text: err.message || bi('فشل اعتماد التقرير', 'Failed to approve report'), type: 'error' });
     } finally {
       setIsApprovingReport(false);
     }
@@ -192,12 +186,12 @@ export const AdminAssessments: React.FC = () => {
     setIsReanalyzing(true);
     try {
       await adminApi.reanalyzeReport(reportId);
-      setMessage({ text: 'تم بدء إعادة التحليل الذكي للتقرير بنجاح', type: 'success' });
+      setMessage({ text: bi('تم بدء إعادة التحليل الذكي للتقرير بنجاح', 'AI reanalysis started successfully'), type: 'success' });
       setTimeout(() => {
         if (reviewReport) handleOpenAnalysisReview(reviewReport);
       }, 2500);
     } catch (err: any) {
-      setMessage({ text: err.message || 'فشل إعادة التحليل', type: 'error' });
+      setMessage({ text: err.message || bi('فشل إعادة التحليل', 'Reanalysis failed'), type: 'error' });
     } finally {
       setIsReanalyzing(false);
     }
@@ -206,7 +200,7 @@ export const AdminAssessments: React.FC = () => {
   const handleUploadAssessmentDoc = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedAssessment || !selectedDocFile || !newDocTitle.trim()) {
-      alert('يرجى تحديد ملف PDF وكتابة عنوان المستند');
+      alert(bi('يرجى تحديد ملف PDF وكتابة عنوان المستند', 'Please select a PDF file and enter a document title'));
       return;
     }
     setIsUploadingDoc(true);
@@ -217,29 +211,28 @@ export const AdminAssessments: React.FC = () => {
         newDocTitle.trim(),
         newDocDesc.trim() || undefined
       );
-      setMessage({ text: 'تم رفع مستند التقييم بنجاح', type: 'success' });
+      setMessage({ text: bi('تم رفع مستند التقييم بنجاح', 'Assessment document uploaded successfully'), type: 'success' });
       setNewDocTitle('');
       setNewDocDesc('');
       setSelectedDocFile(null);
-      // Reset file input
       const fileInput = document.getElementById('admin-doc-file-input') as HTMLInputElement;
       if (fileInput) fileInput.value = '';
       fetchAssessmentDocs(selectedAssessment.id);
     } catch (err: any) {
-      setMessage({ text: err.message || 'فشل رفع المستند', type: 'error' });
+      setMessage({ text: err.message || bi('فشل رفع المستند', 'Failed to upload document'), type: 'error' });
     } finally {
       setIsUploadingDoc(false);
     }
   };
 
   const handleDeleteAssessmentDoc = async (docId: string) => {
-    if (!selectedAssessment || !window.confirm('هل أنت متأكد من حذف هذا المستند نهائياً؟')) return;
+    if (!selectedAssessment || !window.confirm(bi('هل أنت متأكد من حذف هذا المستند نهائياً؟', 'Are you sure you want to permanently delete this document?'))) return;
     try {
       await adminApi.deleteAssessmentDocument(selectedAssessment.id, docId);
-      setMessage({ text: 'تم حذف المستند بنجاح', type: 'success' });
+      setMessage({ text: bi('تم حذف المستند بنجاح', 'Document deleted successfully'), type: 'success' });
       fetchAssessmentDocs(selectedAssessment.id);
     } catch (err: any) {
-      setMessage({ text: err.message || 'فشل حذف المستند', type: 'error' });
+      setMessage({ text: err.message || bi('فشل حذف المستند', 'Failed to delete document'), type: 'error' });
     }
   };
 
@@ -248,9 +241,9 @@ export const AdminAssessments: React.FC = () => {
     setIsExportingExcel(true);
     try {
       await adminApi.exportAnswersExcel(selectedAssessment.id);
-      setMessage({ text: 'تم تنزيل ملف الإكسل بنجاح', type: 'success' });
+      setMessage({ text: bi('تم تنزيل ملف الإكسل بنجاح', 'Excel file downloaded successfully'), type: 'success' });
     } catch (err: any) {
-      setMessage({ text: err.message || 'فشل تنزيل ملف Excel', type: 'error' });
+      setMessage({ text: err.message || bi('فشل تنزيل ملف Excel', 'Failed to export Excel'), type: 'error' });
     } finally {
       setIsExportingExcel(false);
     }
@@ -261,9 +254,9 @@ export const AdminAssessments: React.FC = () => {
     setIsExportingPdf(true);
     try {
       await adminApi.exportAnswersPdf(selectedAssessment.id);
-      setMessage({ text: 'تم تنزيل تقرير إجابات PDF بنجاح', type: 'success' });
+      setMessage({ text: bi('تم تنزيل تقرير إجابات PDF بنجاح', 'Answers PDF downloaded successfully'), type: 'success' });
     } catch (err: any) {
-      setMessage({ text: err.message || 'فشل تنزيل ملف PDF', type: 'error' });
+      setMessage({ text: err.message || bi('فشل تنزيل ملف PDF', 'Failed to export PDF'), type: 'error' });
     } finally {
       setIsExportingPdf(false);
     }
@@ -278,7 +271,7 @@ export const AdminAssessments: React.FC = () => {
       const url = await adminApi.getAssessmentDocumentBlobUrl(doc.assessmentId, doc.id);
       setViewerBlobUrl(url);
     } catch (err: any) {
-      alert(err.message || 'فشل فتح ملف PDF');
+      alert(err.message || bi('فشل فتح ملف PDF', 'Failed to open PDF file'));
       setIsViewerOpen(false);
     } finally {
       setIsViewerLoading(false);
@@ -289,11 +282,11 @@ export const AdminAssessments: React.FC = () => {
     if (!selectedAssessment) return;
     try {
       await adminApi.assignAnalyst(selectedAssessment.id, { analystId });
-      setMessage({ text: 'تم تعيين المستشار بنجاح', type: 'success' });
+      setMessage({ text: bi('تم تعيين المستشار بنجاح', 'Consultant assigned successfully'), type: 'success' });
       fetchData();
       handleOpenDetail(selectedAssessment.id);
     } catch (err: any) {
-      setMessage({ text: err.message || 'فشل التعيين', type: 'error' });
+      setMessage({ text: err.message || bi('فشل التعيين', 'Assignment failed'), type: 'error' });
     }
   };
 
@@ -304,11 +297,14 @@ export const AdminAssessments: React.FC = () => {
         reviewStage: newStage,
         status: newStatus || selectedAssessment.status
       });
-      setMessage({ text: `تم تحديث المرحلة إلى: ${newStage}`, type: 'success' });
+      setMessage({
+        text: bi(`تم تحديث المرحلة إلى: ${newStage}`, `Stage updated to: ${newStage}`),
+        type: 'success'
+      });
       fetchData();
       handleOpenDetail(selectedAssessment.id);
     } catch (err: any) {
-      setMessage({ text: err.message || 'فشل تحديث المرحلة', type: 'error' });
+      setMessage({ text: err.message || bi('فشل تحديث المرحلة', 'Failed to update stage'), type: 'error' });
     }
   };
 
@@ -318,7 +314,10 @@ export const AdminAssessments: React.FC = () => {
     setIsSubmitting(true);
     try {
       const leakagePoints = [leakagePoint1, leakagePoint2, leakagePoint3].filter(Boolean);
-      const title = reportTitle || `تقرير الفحص التشخيصي - ${selectedAssessment.company?.companyName || 'شركة العميل'}`;
+      const title = reportTitle || bi(
+        `تقرير الفحص التشخيصي - ${selectedAssessment.company?.companyName || 'شركة العميل'}`,
+        `Diagnostic Report - ${selectedAssessment.company?.companyName || 'Client Company'}`
+      );
 
       if (reportPdfFile) {
         const formData = new FormData();
@@ -338,26 +337,29 @@ export const AdminAssessments: React.FC = () => {
           fileUrl: '/reports/fbc_diagnostic_report.pdf'
         });
       }
-      setMessage({ text: 'تم رفع التقرير بنجاح وبدء معالجة واستخراج التحليل الذكي تلقائياً', type: 'success' });
+      setMessage({
+        text: bi('تم رفع التقرير بنجاح وبدء معالجة واستخراج التحليل الذكي تلقائياً', 'Report uploaded and automatic AI analysis extraction started'),
+        type: 'success'
+      });
       setIsUploadModalOpen(false);
       setReportPdfFile(null);
       fetchData();
       handleOpenDetail(selectedAssessment.id);
     } catch (err: any) {
-      setMessage({ text: err.message || 'فشل رفع التقرير', type: 'error' });
+      setMessage({ text: err.message || bi('فشل رفع التقرير', 'Failed to upload report'), type: 'error' });
     } finally {
       setIsSubmitting(false);
     }
   };
 
   const stageBadges: Record<string, { label: string; class: string }> = {
-    new: { label: 'جديد (غير معين)', class: 'bg-blue-500/10 text-blue-400 border-blue-500/30' },
-    assigned: { label: 'تم تعيين المستشار', class: 'bg-purple-500/10 text-purple-400 border-purple-500/30' },
-    in_progress: { label: 'قيد التحليل الفني', class: 'bg-amber-500/10 text-amber-400 border-amber-500/30' },
-    pending_review: { label: 'بانتظار اعتماد المدير', class: 'bg-[#C6A15B]/10 text-[#C6A15B] border-[#C6A15B]/30' },
-    approved: { label: 'معتمد وجاهز للتسليم', class: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30' },
-    revision_required: { label: 'مطلوب تعديلات', class: 'bg-rose-500/10 text-rose-400 border-rose-500/30' },
-    delivered: { label: 'تم التسليم للعميل', class: 'bg-neutral-800 text-neutral-300 border-neutral-700' }
+    new: { label: bi('جديد (غير معين)', 'New (Unassigned)'), class: 'bg-blue-500/10 text-blue-400 border-blue-500/30' },
+    assigned: { label: bi('تم تعيين المستشار', 'Consultant Assigned'), class: 'bg-purple-500/10 text-purple-400 border-purple-500/30' },
+    in_progress: { label: bi('قيد التحليل الفني', 'Technical Analysis'), class: 'bg-amber-500/10 text-amber-400 border-amber-500/30' },
+    pending_review: { label: bi('بانتظار اعتماد المدير', 'Pending Manager Review'), class: 'bg-[#C6A15B]/10 text-[#C6A15B] border-[#C6A15B]/30' },
+    approved: { label: bi('معتمد وجاهز للتسليم', 'Approved & Ready'), class: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30' },
+    revision_required: { label: bi('مطلوب تعديلات', 'Revision Required'), class: 'bg-rose-500/10 text-rose-400 border-rose-500/30' },
+    delivered: { label: bi('تم التسليم للعميل', 'Delivered to Client'), class: 'bg-neutral-800 text-neutral-300 border-neutral-700' }
   };
 
   return (
@@ -367,14 +369,17 @@ export const AdminAssessments: React.FC = () => {
         <div>
           <h1 className="text-xl font-bold text-white flex items-center gap-2">
             <ClipboardCheck className="w-5 h-5 text-[#C6A15B]" />
-            <span>إدارة طلبات الفحص واعتماد التقارير</span>
+            <span>{bi('إدارة طلبات الفحص واعتماد التقارير', 'Assessments & Report Approvals')}</span>
           </h1>
           <p className="text-xs text-neutral-400 mt-1">
-            دورة عمل متكاملة: استلام الإجابات • تعيين المستشارين • تدقيق المؤشرات • رفع التقرير • الاعتماد الإداري والتسليم الفوري.
+            {bi(
+              'دورة عمل متكاملة: استلام الإجابات • تعيين المستشارين • تدقيق المؤشرات • رفع التقرير • الاعتماد الإداري والتسليم الفوري.',
+              'End-to-end workflow: Receive submissions • Assign consultants • Audit KPIs • Upload reports • Admin approval & delivery.'
+            )}
           </p>
         </div>
         <div className="text-xs text-[#C6A15B] bg-[#141414] px-3 py-2 rounded-xl border border-[#2E2E2E]">
-          إجمالي الطلبات: {assessments.length}
+          {bi('إجمالي الطلبات:', 'Total Requests:')} {formatNumber(assessments.length)}
         </div>
       </div>
 
@@ -396,7 +401,7 @@ export const AdminAssessments: React.FC = () => {
             <Search className="w-4 h-4 text-neutral-400 absolute top-1/2 -translate-y-1/2 start-3" />
             <input
               type="text"
-              placeholder="بحث باسم العميل أو الشركة أو البريد..."
+              placeholder={bi('بحث باسم العميل أو الشركة أو البريد...', 'Search by client, company, or email...')}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && fetchData()}
@@ -411,9 +416,11 @@ export const AdminAssessments: React.FC = () => {
             onChange={(e) => setSelectedSector(e.target.value)}
             className="bg-[#121212] border border-[#2D2D2D] text-xs text-neutral-300 rounded-xl px-3 py-2 focus:outline-none focus:border-[#C6A15B]"
           >
-            <option value="">جميع القطاعات (8)</option>
+            <option value="">{bi('جميع القطاعات (8)', 'All Sectors (8)')}</option>
             {sectors.map(s => (
-              <option key={s.id} value={s.id}>{s.nameAr}</option>
+              <option key={s.id} value={s.id}>
+                {lang === 'en' ? (s.nameEn || s.nameAr) : s.nameAr}
+              </option>
             ))}
           </select>
 
@@ -422,13 +429,13 @@ export const AdminAssessments: React.FC = () => {
             onChange={(e) => setSelectedStage(e.target.value)}
             className="bg-[#121212] border border-[#2D2D2D] text-xs text-neutral-300 rounded-xl px-3 py-2 focus:outline-none focus:border-[#C6A15B]"
           >
-            <option value="">جميع المراحل</option>
-            <option value="new">جديد (غير معين)</option>
-            <option value="assigned">تم تعيين المستشار</option>
-            <option value="in_progress">قيد التحليل الفني</option>
-            <option value="pending_review">بانتظار اعتماد المدير</option>
-            <option value="approved">معتمد وجاهز للتسليم</option>
-            <option value="delivered">تم التسليم للعميل</option>
+            <option value="">{bi('جميع المراحل', 'All Stages')}</option>
+            <option value="new">{bi('جديد (غير معين)', 'New (Unassigned)')}</option>
+            <option value="assigned">{bi('تم تعيين المستشار', 'Consultant Assigned')}</option>
+            <option value="in_progress">{bi('قيد التحليل الفني', 'Technical Analysis')}</option>
+            <option value="pending_review">{bi('بانتظار اعتماد المدير', 'Pending Review')}</option>
+            <option value="approved">{bi('معتمد وجاهز للتسليم', 'Approved')}</option>
+            <option value="delivered">{bi('تم التسليم للعميل', 'Delivered')}</option>
           </select>
         </div>
       </div>
@@ -439,13 +446,13 @@ export const AdminAssessments: React.FC = () => {
           <table className="w-full text-start text-xs">
             <thead className="bg-[#141414] text-neutral-400 border-b border-[#252525]">
               <tr>
-                <th className="py-3 px-4 text-start font-semibold">الشركة والعميل</th>
-                <th className="py-3 px-4 text-start font-semibold">القطاع</th>
-                <th className="py-3 px-4 text-start font-semibold">مرحلة الفحص</th>
-                <th className="py-3 px-4 text-start font-semibold">المستشار المعين</th>
-                <th className="py-3 px-4 text-start font-semibold">متبقي SLA</th>
-                <th className="py-3 px-4 text-start font-semibold">تاريخ التقديم</th>
-                <th className="py-3 px-4 text-end font-semibold">الإجراءات</th>
+                <th className="py-3 px-4 text-start font-semibold">{bi('الشركة والعميل', 'Company & Client')}</th>
+                <th className="py-3 px-4 text-start font-semibold">{bi('القطاع', 'Sector')}</th>
+                <th className="py-3 px-4 text-start font-semibold">{bi('مرحلة الفحص', 'Review Stage')}</th>
+                <th className="py-3 px-4 text-start font-semibold">{bi('المستشار المعين', 'Assigned Consultant')}</th>
+                <th className="py-3 px-4 text-start font-semibold">{bi('متبقي SLA', 'Remaining SLA')}</th>
+                <th className="py-3 px-4 text-start font-semibold">{bi('تاريخ التقديم', 'Submitted Date')}</th>
+                <th className="py-3 px-4 text-end font-semibold">{bi('الإجراءات', 'Actions')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#222]">
@@ -453,13 +460,13 @@ export const AdminAssessments: React.FC = () => {
                 <tr>
                   <td colSpan={7} className="py-12 text-center text-neutral-500">
                     <div className="w-6 h-6 border-2 border-[#C6A15B] border-t-transparent rounded-full animate-spin mx-auto mb-2" />
-                    <span>جاري تحميل طلبات الفحص...</span>
+                    <span>{bi('جاري تحميل طلبات الفحص...', 'Loading assessments...')}</span>
                   </td>
                 </tr>
               ) : assessments.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="py-12 text-center text-neutral-500">
-                    لا توجد طلبات فحص مطابقة لمعايير البحث
+                    {bi('لا توجد طلبات فحص مطابقة لمعايير البحث', 'No matching assessments found')}
                   </td>
                 </tr>
               ) : (
@@ -468,7 +475,9 @@ export const AdminAssessments: React.FC = () => {
                   return (
                     <tr key={a.id} className="hover:bg-[#1C1C1C] transition-colors">
                       <td className="py-3.5 px-4">
-                        <div className="font-bold text-white">{a.company?.companyName || 'شركة غير معينة'}</div>
+                        <div className="font-bold text-white">
+                          {a.company?.companyName || bi('شركة غير معينة', 'Unspecified Company')}
+                        </div>
                         <div className="text-[11px] text-neutral-400 mt-0.5">{a.client?.fullName} ({a.client?.phone})</div>
                       </td>
                       <td className="py-3.5 px-4 text-neutral-300">{a.sectorName}</td>
@@ -484,14 +493,16 @@ export const AdminAssessments: React.FC = () => {
                             <span>{a.assignedAnalystName}</span>
                           </span>
                         ) : (
-                          <span className="text-neutral-500 italic">غير معين</span>
+                          <span className="text-neutral-500 italic">{bi('غير معين', 'Unassigned')}</span>
                         )}
                       </td>
                       <td className="py-3.5 px-4">
-                        <span className="font-mono text-xs text-amber-400 font-bold">{a.remainingSlaHours} ساعة</span>
+                        <span className="font-mono text-xs text-amber-400 font-bold">
+                          {formatNumber(a.remainingSlaHours || 0)} {bi('ساعة', 'hrs')}
+                        </span>
                       </td>
                       <td className="py-3.5 px-4 text-neutral-400 text-[11px]">
-                        {a.submissionDate ? new Date(a.submissionDate).toLocaleDateString('ar-EG') : 'مسودة'}
+                        {a.submissionDate ? formatDate(a.submissionDate) : bi('مسودة', 'Draft')}
                       </td>
                       <td className="py-3.5 px-4 text-end">
                         <button
@@ -499,7 +510,7 @@ export const AdminAssessments: React.FC = () => {
                           className="px-3 py-1.5 rounded-lg bg-[#222] hover:bg-[#C6A15B] hover:text-black text-neutral-300 transition-colors font-semibold flex items-center gap-1 inline-flex"
                         >
                           <Eye className="w-3.5 h-3.5" />
-                          <span>تدقيق واعتماد</span>
+                          <span>{bi('تدقيق واعتماد', 'Audit & Approve')}</span>
                         </button>
                       </td>
                     </tr>
@@ -513,14 +524,14 @@ export const AdminAssessments: React.FC = () => {
 
       {/* Detail & Review Modal */}
       {isDetailModalOpen && selectedAssessment && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fade-in overflow-y-auto">
+        <div dir={dir} className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fade-in overflow-y-auto">
           <div className="bg-[#161616] border border-[#2D2D2D] rounded-3xl max-w-4xl w-full max-h-[90vh] flex flex-col overflow-hidden my-8 shadow-2xl">
             {/* Modal Header */}
             <div className="p-6 border-b border-[#252525] flex items-center justify-between bg-[#191919]">
               <div>
                 <span className="text-xs text-[#C6A15B] font-mono tracking-wider block">ASSESSMENT AUDIT CONSOLE</span>
                 <h2 className="text-lg font-bold text-white mt-1">
-                  فحص {selectedAssessment.company?.companyName} • {selectedAssessment.sectorName}
+                  {bi('فحص', 'Audit:')} {selectedAssessment.company?.companyName} • {selectedAssessment.sectorName}
                 </h2>
               </div>
               <button
@@ -536,13 +547,13 @@ export const AdminAssessments: React.FC = () => {
               {/* Quick Actions Bar */}
               <div className="p-4 rounded-2xl bg-[#1C1C1C] border border-[#2B2B2B] flex flex-wrap items-center justify-between gap-4">
                 <div className="flex items-center gap-3">
-                  <span className="text-neutral-400 font-semibold">المستشار المسؤول:</span>
+                  <span className="text-neutral-400 font-semibold">{bi('المستشار المسؤول:', 'Assigned Consultant:')}</span>
                   <select
                     value={selectedAssessment.assignedAnalystId || ''}
                     onChange={(e) => handleAssignAnalyst(e.target.value)}
                     className="bg-[#121212] border border-[#333] text-white px-3 py-1.5 rounded-xl focus:outline-none focus:border-[#C6A15B]"
                   >
-                    <option value="">اختر مستشاراً...</option>
+                    <option value="">{bi('اختر مستشاراً...', 'Select consultant...')}</option>
                     {teamMembers
                       .filter(m => ['analyst', 'manager', 'super_admin'].includes(m.role))
                       .map(m => (
@@ -557,10 +568,10 @@ export const AdminAssessments: React.FC = () => {
                     onClick={handleExportExcel}
                     disabled={isExportingExcel}
                     className="px-3 py-1.5 rounded-xl bg-[#0D2818] hover:bg-[#133A24] text-emerald-400 border border-emerald-600/40 font-bold flex items-center gap-1.5 transition-colors disabled:opacity-50"
-                    title="تصدير كافة إجابات الفحص بصيغة Excel منسقة"
+                    title={bi('تصدير كافة إجابات الفحص بصيغة Excel منسقة', 'Export all assessment answers as Excel')}
                   >
                     <FileSpreadsheet className="w-3.5 h-3.5" />
-                    <span>{isExportingExcel ? 'جاري التصدير...' : 'تنزيل الإجابات Excel'}</span>
+                    <span>{isExportingExcel ? bi('جاري التصدير...', 'Exporting...') : bi('تنزيل الإجابات Excel', 'Export Excel')}</span>
                   </button>
 
                   <button
@@ -568,24 +579,24 @@ export const AdminAssessments: React.FC = () => {
                     onClick={handleExportPdf}
                     disabled={isExportingPdf}
                     className="px-3 py-1.5 rounded-xl bg-[#2A1515] hover:bg-[#3D1E1E] text-rose-400 border border-rose-600/40 font-bold flex items-center gap-1.5 transition-colors disabled:opacity-50"
-                    title="تصدير تقرير إجابات الفحص بصيغة PDF رسمية"
+                    title={bi('تصدير تقرير إجابات الفحص بصيغة PDF رسمية', 'Export assessment answers as PDF')}
                   >
                     <Download className="w-3.5 h-3.5" />
-                    <span>{isExportingPdf ? 'جاري التصدير...' : 'تنزيل الإجابات PDF'}</span>
+                    <span>{isExportingPdf ? bi('جاري التصدير...', 'Exporting...') : bi('تنزيل الإجابات PDF', 'Export PDF')}</span>
                   </button>
 
                   <button
                     onClick={() => handleUpdateStage('in_progress', 'analyzing')}
                     className="px-3 py-1.5 rounded-xl bg-[#222] hover:bg-[#333] text-neutral-200 border border-[#333]"
                   >
-                    بدء التحليل
+                    {bi('بدء التحليل', 'Start Analysis')}
                   </button>
                   <button
                     onClick={() => setIsUploadModalOpen(true)}
                     className="px-3 py-1.5 rounded-xl bg-[#C6A15B] hover:bg-[#dfba73] text-black font-bold flex items-center gap-1.5"
                   >
                     <Upload className="w-3.5 h-3.5" />
-                    <span>رفع التقرير التشخيصي</span>
+                    <span>{bi('رفع التقرير التشخيصي', 'Upload Diagnostic Report')}</span>
                   </button>
                 </div>
               </div>
@@ -593,33 +604,37 @@ export const AdminAssessments: React.FC = () => {
               {/* Company & Client Overview Card */}
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4 p-4 rounded-2xl bg-[#141414] border border-[#222]">
                 <div>
-                  <span className="text-neutral-500 block mb-1">العميل والمسمى</span>
+                  <span className="text-neutral-500 block mb-1">{bi('العميل والمسمى', 'Client & Role')}</span>
                   <span className="text-white font-bold block">{selectedAssessment.client?.fullName}</span>
                   <span className="text-neutral-400">{selectedAssessment.company?.jobTitle}</span>
                 </div>
                 <div>
-                  <span className="text-neutral-500 block mb-1">بيانات التواصل</span>
+                  <span className="text-neutral-500 block mb-1">{bi('بيانات التواصل', 'Contact Info')}</span>
                   <span className="text-white block">{selectedAssessment.client?.phone}</span>
                   <span className="text-neutral-400">{selectedAssessment.client?.email}</span>
                 </div>
                 <div>
-                  <span className="text-neutral-500 block mb-1">مؤشرات الأداء المستهدفة</span>
-                  <span className="text-neutral-300 block">{selectedAssessment.metricsTargetActual || 'لم تحدد بعد'}</span>
+                  <span className="text-neutral-500 block mb-1">{bi('مؤشرات الأداء المستهدفة', 'Target Metrics')}</span>
+                  <span className="text-neutral-300 block">
+                    {selectedAssessment.metricsTargetActual || bi('لم تحدد بعد', 'Not specified')}
+                  </span>
                 </div>
               </div>
 
               {/* Answers Broken Down by Section */}
               <div className="space-y-4">
                 <h3 className="text-sm font-bold text-white border-b border-[#242424] pb-2">
-                  الإجابات والتقييمات التفصيلية (حسب الأقسام الستة)
+                  {bi('الإجابات والتقييمات التفصيلية (حسب الأقسام الستة)', 'Detailed Answers & Scores (6 Stages)')}
                 </h3>
 
                 {selectedAssessment.structuredSections?.map((sec: any) => (
                   <div key={sec.id} className="p-4 rounded-2xl bg-[#181818] border border-[#242424]">
                     <div className="flex items-center justify-between mb-3">
-                      <span className="font-bold text-sm text-white">{sec.titleAr}</span>
+                      <span className="font-bold text-sm text-white">
+                        {lang === 'en' ? (sec.titleEn || sec.titleAr) : sec.titleAr}
+                      </span>
                       <span className="text-[11px] bg-[#C6A15B]/10 text-[#C6A15B] px-2 py-0.5 rounded font-mono">
-                        الوزن النسبي: {sec.weightPercent}%
+                        {bi('الوزن النسبي:', 'Weight:')} {formatNumber(sec.weightPercent || 0)}%
                       </span>
                     </div>
 
@@ -627,15 +642,17 @@ export const AdminAssessments: React.FC = () => {
                       {sec.questions?.map((q: any, idx: number) => (
                         <div key={q.id} className="p-2.5 rounded-xl bg-[#131313] border border-[#1E1E1E]">
                           <div className="flex items-start justify-between gap-2">
-                            <span className="text-neutral-300 font-medium">{idx + 1}. {q.questionTextAr}</span>
+                            <span className="text-neutral-300 font-medium">
+                              {idx + 1}. {lang === 'en' ? (q.questionTextEn || q.questionTextAr) : q.questionTextAr}
+                            </span>
                             {q.answer?.score && (
                               <span className="bg-[#242424] text-[#C6A15B] px-2 py-0.5 rounded text-[10px] font-bold shrink-0">
-                                {q.answer.score}/5
+                                {formatNumber(q.answer.score)}/5
                               </span>
                             )}
                           </div>
                           <div className="mt-1.5 text-xs text-neutral-400 bg-[#0E0E0E] p-2 rounded-lg border border-[#1A1A1A]">
-                            {q.answer?.answerValue || <span className="text-neutral-600 italic">لا توجد إجابة مسجلة</span>}
+                            {q.answer?.answerValue || <span className="text-neutral-600 italic">{bi('لا توجد إجابة مسجلة', 'No answer recorded')}</span>}
                           </div>
                         </div>
                       ))}
@@ -650,48 +667,50 @@ export const AdminAssessments: React.FC = () => {
                   <div className="flex items-center gap-2">
                     <Paperclip className="w-4 h-4 text-[#C6A15B]" />
                     <h3 className="text-sm font-bold text-white">
-                      ملفات ومستندات التقييم
+                      {bi('ملفات ومستندات التقييم', 'Assessment Documents & Attachments')}
                     </h3>
                   </div>
                   <span className="text-[11px] font-mono text-[#C6A15B] bg-[#C6A15B]/10 px-2 py-0.5 rounded border border-[#C6A15B]/20">
-                    {assessmentDocs.length} مستندات
+                    {formatNumber(assessmentDocs.length)} {bi('مستندات', 'documents')}
                   </span>
                 </div>
 
                 {/* Upload New Document Box */}
                 <form onSubmit={handleUploadAssessmentDoc} className="p-4 rounded-2xl bg-[#141414] border border-[#222] space-y-3">
-                  <div className="font-semibold text-neutral-300">إرفاق مستند أو تقرير تدقيق جديد (PDF)</div>
+                  <div className="font-semibold text-neutral-300">
+                    {bi('إرفاق مستند أو تقرير تدقيق جديد (PDF)', 'Attach New Audit Document (PDF)')}
+                  </div>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                     <div>
-                      <label className="text-neutral-400 block mb-1">عنوان المستند *</label>
+                      <label className="text-neutral-400 block mb-1">{bi('عنوان المستند *', 'Document Title *')}</label>
                       <input
                         type="text"
                         required
                         value={newDocTitle}
                         onChange={(e) => setNewDocTitle(e.target.value)}
-                        placeholder="مثال: تقرير الفحص المالي الأولي"
+                        placeholder={bi('مثال: تقرير الفحص المالي الأولي', 'e.g., Initial Financial Audit Report')}
                         className="w-full bg-[#101010] border border-[#333] rounded-xl px-3 py-1.5 text-white focus:outline-none focus:border-[#C6A15B]"
                       />
                     </div>
                     <div>
-                      <label className="text-neutral-400 block mb-1">ملف PDF *</label>
+                      <label className="text-neutral-400 block mb-1">{bi('ملف PDF *', 'PDF File *')}</label>
                       <input
                         id="admin-doc-file-input"
                         type="file"
                         required
                         accept=".pdf,application/pdf"
                         onChange={(e) => setSelectedDocFile(e.target.files?.[0] || null)}
-                        className="w-full bg-[#101010] border border-[#333] rounded-xl px-3 py-1 text-white focus:outline-none focus:border-[#C6A15B] file:mr-2 file:py-1 file:px-2 file:rounded-lg file:border-0 file:text-xs file:bg-[#C6A15B] file:text-black file:font-semibold"
+                        className="w-full bg-[#101010] border border-[#333] rounded-xl px-3 py-1 text-white focus:outline-none focus:border-[#C6A15B] file:me-2 file:py-1 file:px-2 file:rounded-lg file:border-0 file:text-xs file:bg-[#C6A15B] file:text-black file:font-semibold"
                       />
                     </div>
                   </div>
                   <div>
-                    <label className="text-neutral-400 block mb-1">وصف أو ملاحظات (اختياري)</label>
+                    <label className="text-neutral-400 block mb-1">{bi('وصف أو ملاحظات (اختياري)', 'Description / Notes (Optional)')}</label>
                     <input
                       type="text"
                       value={newDocDesc}
                       onChange={(e) => setNewDocDesc(e.target.value)}
-                      placeholder="ملاحظات توضيحية حول المستند..."
+                      placeholder={bi('ملاحظات توضيحية حول المستند...', 'Explanatory notes about the document...')}
                       className="w-full bg-[#101010] border border-[#333] rounded-xl px-3 py-1.5 text-white focus:outline-none focus:border-[#C6A15B]"
                     />
                   </div>
@@ -702,17 +721,19 @@ export const AdminAssessments: React.FC = () => {
                       className="px-4 py-2 rounded-xl bg-[#C6A15B] hover:bg-[#dfba73] text-black font-bold flex items-center gap-1.5 disabled:opacity-50 transition-colors"
                     >
                       <Upload className="w-3.5 h-3.5" />
-                      <span>{isUploadingDoc ? 'جاري الرفع...' : 'رفع المستند'}</span>
+                      <span>{isUploadingDoc ? bi('جاري الرفع...', 'Uploading...') : bi('رفع المستند', 'Upload Document')}</span>
                     </button>
                   </div>
                 </form>
 
                 {/* Uploaded Documents List */}
                 {isLoadingDocs ? (
-                  <div className="p-4 text-center text-neutral-400 font-mono">جاري تحميل المستندات...</div>
+                  <div className="p-4 text-center text-neutral-400 font-mono">
+                    {bi('جاري تحميل المستندات...', 'Loading documents...')}
+                  </div>
                 ) : assessmentDocs.length === 0 ? (
                   <div className="p-4 text-center bg-[#141414] border border-[#222] rounded-xl text-neutral-500">
-                    لا توجد مستندات إضافية مرفقة بهذا الفحص بعد.
+                    {bi('لا توجد مستندات إضافية مرفقة بهذا الفحص بعد.', 'No additional documents attached to this assessment yet.')}
                   </div>
                 ) : (
                   <div className="space-y-2">
@@ -732,7 +753,7 @@ export const AdminAssessments: React.FC = () => {
                               <span>•</span>
                               <span>{doc.fileSizeFormatted}</span>
                               <span>•</span>
-                              <span>{doc.createdAt?.slice(0, 10)}</span>
+                              <span>{formatDate(doc.createdAt)}</span>
                               {doc.uploaderName && <span>• {doc.uploaderName}</span>}
                             </div>
                             {doc.description && (
@@ -746,27 +767,27 @@ export const AdminAssessments: React.FC = () => {
                             type="button"
                             onClick={() => handleOpenDocViewer(doc)}
                             className="px-2.5 py-1 rounded-lg bg-[#222] hover:bg-[#333] text-neutral-200 hover:text-[#C6A15B] flex items-center gap-1 transition-colors"
-                            title="معاينة المستند"
+                            title={bi('معاينة المستند', 'Preview document')}
                           >
                             <Eye className="w-3.5 h-3.5" />
-                            <span>معاينة</span>
+                            <span>{bi('معاينة', 'Preview')}</span>
                           </button>
 
                           <button
                             type="button"
                             onClick={() => adminApi.downloadAssessmentDocument(doc.assessmentId, doc.id, doc.originalFilename)}
                             className="px-2.5 py-1 rounded-lg bg-[#1B281B] hover:bg-[#253925] text-emerald-400 border border-emerald-600/30 flex items-center gap-1 transition-colors"
-                            title="تنزيل الملف"
+                            title={bi('تنزيل الملف', 'Download file')}
                           >
                             <Download className="w-3.5 h-3.5" />
-                            <span>تنزيل</span>
+                            <span>{bi('تنزيل', 'Download')}</span>
                           </button>
 
                           <button
                             type="button"
                             onClick={() => handleDeleteAssessmentDoc(doc.id)}
                             className="p-1 rounded-lg bg-red-950/30 hover:bg-red-900/40 text-red-400 border border-red-800/30 transition-colors"
-                            title="حذف المستند"
+                            title={bi('حذف المستند', 'Delete document')}
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
@@ -783,25 +804,29 @@ export const AdminAssessments: React.FC = () => {
                   <div className="flex items-center gap-2">
                     <BrainCircuit className="w-4 h-4 text-[#C6A15B]" />
                     <h3 className="text-sm font-bold text-white">
-                      التقارير التشخيصية والتحليل الاستراتيجي الذكي
+                      {bi('التقارير التشخيصية والتحليل الاستراتيجي الذكي', 'Diagnostic Reports & AI Strategic Analysis')}
                     </h3>
                   </div>
                   <span className="text-[11px] font-mono text-[#C6A15B] bg-[#C6A15B]/10 px-2 py-0.5 rounded border border-[#C6A15B]/20">
-                    {assessmentReports.length} تقارير
+                    {formatNumber(assessmentReports.length)} {bi('تقارير', 'reports')}
                   </span>
                 </div>
 
                 {isLoadingReports ? (
-                  <div className="p-4 text-center text-neutral-400 font-mono">جاري تحميل التقارير...</div>
+                  <div className="p-4 text-center text-neutral-400 font-mono">
+                    {bi('جاري تحميل التقارير...', 'Loading reports...')}
+                  </div>
                 ) : assessmentReports.length === 0 ? (
                   <div className="p-6 text-center bg-[#141414] border border-[#222] rounded-2xl space-y-2">
-                    <p className="text-neutral-400 text-xs">لم يتم إصدار أو رفع تقرير تشخيصي لهذا الفحص بعد.</p>
+                    <p className="text-neutral-400 text-xs">
+                      {bi('لم يتم إصدار أو رفع تقرير تشخيصي لهذا الفحص بعد.', 'No diagnostic report issued or uploaded for this assessment yet.')}
+                    </p>
                     <button
                       onClick={() => setIsUploadModalOpen(true)}
                       className="px-4 py-1.5 rounded-xl bg-[#C6A15B] text-black font-bold text-xs inline-flex items-center gap-1.5"
                     >
                       <Upload className="w-3.5 h-3.5" />
-                      <span>رفع التقرير الآن</span>
+                      <span>{bi('رفع التقرير الآن', 'Upload Report Now')}</span>
                     </button>
                   </div>
                 ) : (
@@ -827,20 +852,20 @@ export const AdminAssessments: React.FC = () => {
                                 : 'bg-[#C6A15B]/15 text-[#C6A15B] border border-[#C6A15B]/30'
                             }`}>
                               {rep.approvalStatus === 'approved'
-                                ? 'معتمد ومنشور للعميل'
+                                ? bi('معتمد ومنشور للعميل', 'Approved & Published')
                                 : rep.status === 'analyzed'
-                                ? 'مكتمل التحليل - بانتظار الاعتماد'
+                                ? bi('مكتمل التحليل - بانتظار الاعتماد', 'Analyzed - Pending Approval')
                                 : rep.status === 'processing'
-                                ? 'جاري التحليل الذكي'
-                                : 'مسودة بانتظار الاعتماد'}
+                                ? bi('جاري التحليل الذكي', 'AI Analyzing')
+                                : bi('مسودة بانتظار الاعتماد', 'Draft Pending Approval')}
                             </span>
                           </div>
                           <div className="text-[11px] text-neutral-400 font-mono flex items-center gap-3">
-                            <span>كود: {rep.reportNumber}</span>
+                            <span>{bi('كود:', 'ID:')} {rep.reportNumber}</span>
                             <span>•</span>
-                            <span>النتيجة: {rep.scoreOverall} / 100</span>
+                            <span>{bi('النتيجة:', 'Score:')} {formatNumber(rep.scoreOverall || 0)} / 100</span>
                             <span>•</span>
-                            <span>{rep.createdAt?.slice(0, 10)}</span>
+                            <span>{formatDate(rep.createdAt)}</span>
                           </div>
                         </div>
 
@@ -851,20 +876,18 @@ export const AdminAssessments: React.FC = () => {
                             className="px-3 py-1.5 rounded-xl bg-[#1C1C1C] hover:bg-[#252525] border border-[#C6A15B]/40 text-[#C6A15B] font-bold flex items-center gap-1.5 transition-colors"
                           >
                             <BrainCircuit className="w-3.5 h-3.5" />
-                            <span>مراجعة وتعديل التحليل الذكي</span>
+                            <span>{bi('مراجعة وتعديل التحليل الذكي', 'Review & Edit AI Analysis')}</span>
                           </button>
 
                           {rep.fileUrl && (
-                            <a
-                              href={adminApi.getReportFileUrl(rep.id, true)}
-                              download
-                              target="_blank"
-                              rel="noopener noreferrer"
+                            <button
+                              type="button"
+                              onClick={() => adminApi.downloadReport(rep.id, `${rep.reportNumber}_Diagnostic_Report.pdf`)}
                               className="px-3 py-1.5 rounded-xl bg-[#222] hover:bg-[#333] text-neutral-200 flex items-center gap-1.5 transition-colors"
                             >
                               <Download className="w-3.5 h-3.5" />
                               <span>PDF</span>
-                            </a>
+                            </button>
                           )}
 
                           {rep.approvalStatus !== 'approved' && (
@@ -875,7 +898,7 @@ export const AdminAssessments: React.FC = () => {
                               className="px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white font-bold flex items-center gap-1.5 transition-colors disabled:opacity-50"
                             >
                               <CheckCircle className="w-3.5 h-3.5" />
-                              <span>اعتماد ونشر</span>
+                              <span>{bi('اعتماد ونشر', 'Approve & Publish')}</span>
                             </button>
                           )}
                         </div>
@@ -891,12 +914,12 @@ export const AdminAssessments: React.FC = () => {
 
       {/* Upload Diagnostic Report Modal */}
       {isUploadModalOpen && selectedAssessment && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fade-in">
+        <div dir={dir} className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fade-in">
           <div className="bg-[#181818] border border-[#2E2E2E] rounded-3xl max-w-xl w-full p-6 shadow-2xl space-y-4">
             <div className="flex items-center justify-between border-b border-[#262626] pb-3">
               <h3 className="text-base font-bold text-white flex items-center gap-2">
                 <Upload className="w-4 h-4 text-[#C6A15B]" />
-                <span>رفع واعتماد التقرير التشخيصي</span>
+                <span>{bi('رفع واعتماد التقرير التشخيصي', 'Upload & Approve Diagnostic Report')}</span>
               </h3>
               <button onClick={() => setIsUploadModalOpen(false)} className="text-neutral-400 hover:text-white">
                 <X className="w-4 h-4" />
@@ -905,19 +928,24 @@ export const AdminAssessments: React.FC = () => {
 
             <form onSubmit={handleUploadReport} className="space-y-4 text-xs">
               <div>
-                <label className="text-neutral-400 block mb-1">عنوان التقرير</label>
+                <label className="text-neutral-400 block mb-1">{bi('عنوان التقرير', 'Report Title')}</label>
                 <input
                   type="text"
                   required
                   value={reportTitle}
                   onChange={(e) => setReportTitle(e.target.value)}
-                  placeholder={`تقرير الفحص التشخيصي الشامل - ${selectedAssessment.company?.companyName}`}
+                  placeholder={bi(
+                    `تقرير الفحص التشخيصي الشامل - ${selectedAssessment.company?.companyName}`,
+                    `Comprehensive Diagnostic Report - ${selectedAssessment.company?.companyName}`
+                  )}
                   className="w-full bg-[#121212] border border-[#333] rounded-xl px-3 py-2 text-white focus:outline-none focus:border-[#C6A15B]"
                 />
               </div>
 
               <div>
-                <label className="text-neutral-400 block mb-1">النتيجة الإجمالية للفحص (% أو من 100)</label>
+                <label className="text-neutral-400 block mb-1">
+                  {bi('النتيجة الإجمالية للفحص (% أو من 100)', 'Overall Audit Score (% or out of 100)')}
+                </label>
                 <input
                   type="number"
                   min="0"
@@ -931,24 +959,26 @@ export const AdminAssessments: React.FC = () => {
               </div>
 
               <div className="space-y-2">
-                <label className="text-neutral-400 block">أهم ثلاث نقاط تسرب للإيرادات (Revenue Leakage Points)</label>
+                <label className="text-neutral-400 block">
+                  {bi('أهم ثلاث نقاط تسرب للإيرادات (Revenue Leakage Points)', 'Top 3 Revenue Leakage Points')}
+                </label>
                 <input
                   type="text"
-                  placeholder="نقطة التسرب الأولى (مثال: عدم أتمتة دورة تجديد الاشتراكات السنوية)"
+                  placeholder={bi('نقطة التسرب الأولى (مثال: عدم أتمتة دورة تجديد الاشتراكات السنوية)', 'Leakage point 1 (e.g., manual renewal cycle)')}
                   value={leakagePoint1}
                   onChange={(e) => setLeakagePoint1(e.target.value)}
                   className="w-full bg-[#121212] border border-[#333] rounded-xl px-3 py-2 text-white focus:outline-none focus:border-[#C6A15B]"
                 />
                 <input
                   type="text"
-                  placeholder="نقطة التسرب الثانية (مثال: فجوة تسعيرية بنسبة 25% في شريحة المؤسسات)"
+                  placeholder={bi('نقطة التسرب الثانية (مثال: فجوة تسعيرية بنسبة 25% في شريحة المؤسسات)', 'Leakage point 2 (e.g., 25% enterprise pricing gap)')}
                   value={leakagePoint2}
                   onChange={(e) => setLeakagePoint2(e.target.value)}
                   className="w-full bg-[#121212] border border-[#333] rounded-xl px-3 py-2 text-white focus:outline-none focus:border-[#C6A15B]"
                 />
                 <input
                   type="text"
-                  placeholder="نقطة التسرب الثالثة (مثال: غياب مسارات الترقية الذاتية Upselling داخل النظام)"
+                  placeholder={bi('نقطة التسرب الثالثة (مثال: غياب مسارات الترقية الذاتية Upselling داخل النظام)', 'Leakage point 3 (e.g., missing upselling workflows)')}
                   value={leakagePoint3}
                   onChange={(e) => setLeakagePoint3(e.target.value)}
                   className="w-full bg-[#121212] border border-[#333] rounded-xl px-3 py-2 text-white focus:outline-none focus:border-[#C6A15B]"
@@ -956,25 +986,32 @@ export const AdminAssessments: React.FC = () => {
               </div>
 
               <div>
-                <label className="text-neutral-400 block mb-1">ملف التقرير الرسمي (PDF) - لمعالجة واستخراج التحليل الذكي</label>
+                <label className="text-neutral-400 block mb-1">
+                  {bi('ملف التقرير الرسمي (PDF) - لمعالجة واستخراج التحليل الذكي', 'Official Report PDF - For AI Analysis Extraction')}
+                </label>
                 <input
                   type="file"
                   accept=".pdf,application/pdf"
                   onChange={(e) => setReportPdfFile(e.target.files?.[0] || null)}
-                  className="w-full bg-[#121212] border border-[#333] rounded-xl px-3 py-1.5 text-white focus:outline-none focus:border-[#C6A15B] file:mr-2 file:py-1 file:px-2 file:rounded-lg file:border-0 file:text-xs file:bg-[#C6A15B] file:text-black file:font-semibold"
+                  className="w-full bg-[#121212] border border-[#333] rounded-xl px-3 py-1.5 text-white focus:outline-none focus:border-[#C6A15B] file:me-2 file:py-1 file:px-2 file:rounded-lg file:border-0 file:text-xs file:bg-[#C6A15B] file:text-black file:font-semibold"
                 />
                 <span className="text-[11px] text-[#C6A15B] mt-1 block font-mono">
-                  اختياري: سيتم استخراج نصوص ملف الـ PDF وتقسيمها وتوليد التحليل الذكي من 10 محاور تلقائياً.
+                  {bi(
+                    'اختياري: سيتم استخراج نصوص ملف الـ PDF وتقسيمها وتوليد التحليل الذكي من 10 محاور تلقائياً.',
+                    'Optional: PDF text will be extracted, indexed, and analyzed into 10 strategic dimensions automatically.'
+                  )}
                 </span>
               </div>
 
               <div>
-                <label className="text-neutral-400 block mb-1">الخلاصة التنفيذية والتوصيات الاستراتيجية</label>
+                <label className="text-neutral-400 block mb-1">
+                  {bi('الخلاصة التنفيذية والتوصيات الاستراتيجية', 'Executive Summary & Strategic Recommendations')}
+                </label>
                 <textarea
                   rows={3}
                   value={summaryFindings}
                   onChange={(e) => setSummaryFindings(e.target.value)}
-                  placeholder="ملخص تحليلي للمدير التنفيذي ومجلس الإدارة..."
+                  placeholder={bi('ملخص تحليلي للمدير التنفيذي ومجلس الإدارة...', 'Analytical summary for CEO and board...')}
                   className="w-full bg-[#121212] border border-[#333] rounded-xl px-3 py-2 text-white focus:outline-none focus:border-[#C6A15B]"
                 />
               </div>
@@ -985,14 +1022,14 @@ export const AdminAssessments: React.FC = () => {
                   onClick={() => setIsUploadModalOpen(false)}
                   className="px-4 py-2 rounded-xl bg-[#222] text-neutral-300 hover:bg-[#2A2A2A]"
                 >
-                  إلغاء
+                  {bi('إلغاء', 'Cancel')}
                 </button>
                 <button
                   type="submit"
                   disabled={isSubmitting}
                   className="px-5 py-2 rounded-xl bg-[#C6A15B] hover:bg-[#dfba73] text-black font-bold"
                 >
-                  {isSubmitting ? 'جاري الرفع...' : 'رفع التقرير واعتماده'}
+                  {isSubmitting ? bi('جاري الرفع...', 'Uploading...') : bi('رفع التقرير واعتماده', 'Upload & Approve Report')}
                 </button>
               </div>
             </form>
@@ -1015,7 +1052,7 @@ export const AdminAssessments: React.FC = () => {
 
       {/* AI Analysis Review & Approval Modal */}
       {isAnalysisReviewOpen && reviewReport && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-fade-in">
+        <div dir={dir} className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-fade-in">
           <div className="bg-[#161616] border border-[#2E2E2E] rounded-3xl max-w-4xl w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
             {/* Modal Header */}
             <div className="p-6 border-b border-[#252525] bg-[#191919] flex items-center justify-between">
@@ -1036,7 +1073,9 @@ export const AdminAssessments: React.FC = () => {
                         ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
                         : 'bg-amber-500/15 text-amber-400 border border-amber-500/30'
                     }`}>
-                      {reviewReport.approvalStatus === 'approved' ? 'معتمد ومنشور' : 'بانتظار الاعتماد الإداري'}
+                      {reviewReport.approvalStatus === 'approved'
+                        ? bi('معتمد ومنشور', 'Approved & Published')
+                        : bi('بانتظار الاعتماد الإداري', 'Pending Admin Approval')}
                     </span>
                   </div>
                   <h2 className="text-base font-bold text-white mt-0.5">
@@ -1058,7 +1097,9 @@ export const AdminAssessments: React.FC = () => {
               {isLoadingAnalysisReview ? (
                 <div className="flex flex-col items-center justify-center py-16">
                   <div className="w-10 h-10 border-2 border-[#C6A15B] border-t-transparent rounded-full animate-spin mb-4" />
-                  <p className="text-xs font-mono text-[#C6A15B]">جاري تحميل بنود التحليل الاستراتيجي للتقرير...</p>
+                  <p className="text-xs font-mono text-[#C6A15B]">
+                    {bi('جاري تحميل بنود التحليل الاستراتيجي للتقرير...', 'Loading strategic AI analysis...')}
+                  </p>
                 </div>
               ) : reviewAnalysis ? (
                 <>
@@ -1067,9 +1108,9 @@ export const AdminAssessments: React.FC = () => {
                     <div className="flex items-center justify-between">
                       <span className="font-bold text-[#C6A15B] flex items-center gap-2">
                         <FileText className="w-4 h-4" />
-                        <span>1. الخلاصة التنفيذية (Executive Summary)</span>
+                        <span>{bi('1. الخلاصة التنفيذية (Executive Summary)', '1. Executive Summary')}</span>
                       </span>
-                      <span className="text-[10px] text-neutral-500 font-mono">قابلة للتعديل</span>
+                      <span className="text-[10px] text-neutral-500 font-mono">{bi('قابلة للتعديل', 'Editable')}</span>
                     </div>
                     <textarea
                       rows={4}
@@ -1084,9 +1125,9 @@ export const AdminAssessments: React.FC = () => {
                     <div className="flex items-center justify-between">
                       <span className="font-bold text-[#C6A15B] flex items-center gap-2">
                         <ClipboardCheck className="w-4 h-4" />
-                        <span>2. تشخيص الوضع الراهن للشركة (Company Condition)</span>
+                        <span>{bi('2. تشخيص الوضع الراهن للشركة (Company Condition)', '2. Current Company Condition')}</span>
                       </span>
-                      <span className="text-[10px] text-neutral-500 font-mono">قابلة للتعديل</span>
+                      <span className="text-[10px] text-neutral-500 font-mono">{bi('قابلة للتعديل', 'Editable')}</span>
                     </div>
                     <textarea
                       rows={3}
@@ -1099,7 +1140,9 @@ export const AdminAssessments: React.FC = () => {
                   {/* Core Problems */}
                   {reviewAnalysis.coreProblems && reviewAnalysis.coreProblems.length > 0 && (
                     <div className="p-4 rounded-2xl bg-[#181212] border border-rose-900/30 space-y-2">
-                      <span className="font-bold text-rose-400 block">3. المشكلات الجوهرية المرصودة (Core Problems)</span>
+                      <span className="font-bold text-rose-400 block">
+                        {bi('3. المشكلات الجوهرية المرصودة (Core Problems)', '3. Core Problems Identified')}
+                      </span>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                         {reviewAnalysis.coreProblems.map((prob: string, idx: number) => (
                           <div key={idx} className="p-2 rounded-xl bg-[#121212] text-neutral-300 flex items-start gap-2 border border-rose-950/40">
@@ -1114,10 +1157,14 @@ export const AdminAssessments: React.FC = () => {
                   {/* SWOT Grid */}
                   {reviewAnalysis.swotAnalysis && (
                     <div className="space-y-2">
-                      <span className="text-neutral-400 font-bold block">4. تحليل الموقف الرباعي (SWOT Analysis)</span>
+                      <span className="text-neutral-400 font-bold block">
+                        {bi('4. تحليل الموقف الرباعي (SWOT Analysis)', '4. SWOT Analysis')}
+                      </span>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div className="p-3.5 rounded-2xl bg-[#0D1F15] border border-emerald-900/40 space-y-1.5">
-                          <span className="text-emerald-400 font-bold text-[11px] block">نقاط القوة (Strengths)</span>
+                          <span className="text-emerald-400 font-bold text-[11px] block">
+                            {bi('نقاط القوة (Strengths)', 'Strengths')}
+                          </span>
                           <ul className="space-y-1">
                             {reviewAnalysis.swotAnalysis.strengths?.map((s: string, i: number) => (
                               <li key={i} className="text-neutral-300 flex items-center gap-1.5 text-[11px]">
@@ -1129,7 +1176,9 @@ export const AdminAssessments: React.FC = () => {
                         </div>
 
                         <div className="p-3.5 rounded-2xl bg-[#221711] border border-amber-900/40 space-y-1.5">
-                          <span className="text-amber-400 font-bold text-[11px] block">نقاط الضعف (Weaknesses)</span>
+                          <span className="text-amber-400 font-bold text-[11px] block">
+                            {bi('نقاط الضعف (Weaknesses)', 'Weaknesses')}
+                          </span>
                           <ul className="space-y-1">
                             {reviewAnalysis.swotAnalysis.weaknesses?.map((w: string, i: number) => (
                               <li key={i} className="text-neutral-300 flex items-center gap-1.5 text-[11px]">
@@ -1141,7 +1190,9 @@ export const AdminAssessments: React.FC = () => {
                         </div>
 
                         <div className="p-3.5 rounded-2xl bg-[#0F1D2B] border border-blue-900/40 space-y-1.5">
-                          <span className="text-blue-400 font-bold text-[11px] block">فرص النمو (Opportunities)</span>
+                          <span className="text-blue-400 font-bold text-[11px] block">
+                            {bi('فرص النمو (Opportunities)', 'Opportunities')}
+                          </span>
                           <ul className="space-y-1">
                             {reviewAnalysis.swotAnalysis.opportunities?.map((o: string, i: number) => (
                               <li key={i} className="text-neutral-300 flex items-center gap-1.5 text-[11px]">
@@ -1153,7 +1204,9 @@ export const AdminAssessments: React.FC = () => {
                         </div>
 
                         <div className="p-3.5 rounded-2xl bg-[#281313] border border-rose-900/40 space-y-1.5">
-                          <span className="text-rose-400 font-bold text-[11px] block">التهديدات المحتملة (Threats)</span>
+                          <span className="text-rose-400 font-bold text-[11px] block">
+                            {bi('التهديدات المحتملة (Threats)', 'Threats')}
+                          </span>
                           <ul className="space-y-1">
                             {reviewAnalysis.swotAnalysis.threats?.map((t: string, i: number) => (
                               <li key={i} className="text-neutral-300 flex items-center gap-1.5 text-[11px]">
@@ -1172,9 +1225,11 @@ export const AdminAssessments: React.FC = () => {
                     <div className="flex items-center justify-between">
                       <span className="font-bold text-[#C6A15B] flex items-center gap-2">
                         <Sparkles className="w-4 h-4" />
-                        <span>8. التوصيات التنفيذية (Executive Recommendations)</span>
+                        <span>{bi('8. التوصيات التنفيذية (Executive Recommendations)', '8. Executive Recommendations')}</span>
                       </span>
-                      <span className="text-[10px] text-neutral-500 font-mono">قابلة للتعديل (توصية في كل سطر)</span>
+                      <span className="text-[10px] text-neutral-500 font-mono">
+                        {bi('قابلة للتعديل (توصية في كل سطر)', 'Editable (one per line)')}
+                      </span>
                     </div>
                     <textarea
                       rows={4}
@@ -1187,7 +1242,9 @@ export const AdminAssessments: React.FC = () => {
                   {/* Action Plan & Next Steps Preview */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div className="p-4 rounded-2xl bg-[#121212] border border-[#2B2B2B] space-y-2">
-                      <span className="text-[#C6A15B] font-bold block">9. خطة العمل الزمنية (Action Plan)</span>
+                      <span className="text-[#C6A15B] font-bold block">
+                        {bi('9. خطة العمل الزمنية (Action Plan)', '9. Action Plan')}
+                      </span>
                       <ul className="space-y-1.5">
                         {reviewAnalysis.actionPlan?.map((ap: string, idx: number) => (
                           <li key={idx} className="text-neutral-300 flex items-start gap-1.5">
@@ -1199,7 +1256,9 @@ export const AdminAssessments: React.FC = () => {
                     </div>
 
                     <div className="p-4 rounded-2xl bg-[#121212] border border-[#2B2B2B] space-y-2">
-                      <span className="text-[#C6A15B] font-bold block">10. الخطوات العملية القادمة (Next Steps)</span>
+                      <span className="text-[#C6A15B] font-bold block">
+                        {bi('10. الخطوات العملية القادمة (Next Steps)', '10. Next Steps')}
+                      </span>
                       <ul className="space-y-1.5">
                         {reviewAnalysis.nextSteps?.map((ns: string, idx: number) => (
                           <li key={idx} className="text-neutral-300 flex items-start gap-1.5">
@@ -1213,7 +1272,7 @@ export const AdminAssessments: React.FC = () => {
                 </>
               ) : (
                 <div className="p-8 text-center text-neutral-400">
-                  لم يتم استخراج محاور التحليل الذكي لهذا التقرير بعد.
+                  {bi('لم يتم استخراج محاور التحليل الذكي لهذا التقرير بعد.', 'AI analysis has not been extracted for this report yet.')}
                 </div>
               )}
             </div>
@@ -1226,10 +1285,10 @@ export const AdminAssessments: React.FC = () => {
                   onClick={() => handleReanalyzeReport(reviewReport.id)}
                   disabled={isReanalyzing}
                   className="px-3.5 py-2 rounded-xl bg-[#222] hover:bg-[#2c2c2c] text-neutral-300 border border-[#333] text-xs font-semibold flex items-center gap-1.5 transition-colors disabled:opacity-50"
-                  title="إعادة تشغيل استخراج النصوص وتحليل الـ 10 محاور عبر الذكاء الاصطناعي"
+                  title={bi('إعادة تشغيل استخراج النصوص وتحليل الـ 10 محاور عبر الذكاء الاصطناعي', 'Re-run text extraction and 10-point AI analysis')}
                 >
                   <RefreshCw className={`w-3.5 h-3.5 text-[#C6A15B] ${isReanalyzing ? 'animate-spin' : ''}`} />
-                  <span>{isReanalyzing ? 'جاري التحليل...' : 'إعادة التحليل الذكي'}</span>
+                  <span>{isReanalyzing ? bi('جاري التحليل...', 'Analyzing...') : bi('إعادة التحليل الذكي', 'Re-run AI Analysis')}</span>
                 </button>
 
                 <button
@@ -1239,7 +1298,7 @@ export const AdminAssessments: React.FC = () => {
                   className="px-4 py-2 rounded-xl bg-[#222] hover:bg-[#2c2c2c] text-[#C6A15B] border border-[#C6A15B]/40 text-xs font-bold flex items-center gap-1.5 transition-colors disabled:opacity-50"
                 >
                   <Save className="w-3.5 h-3.5" />
-                  <span>{isSavingAnalysis ? 'جاري الحفظ...' : 'حفظ التعديلات'}</span>
+                  <span>{isSavingAnalysis ? bi('جاري الحفظ...', 'Saving...') : bi('حفظ التعديلات', 'Save Changes')}</span>
                 </button>
               </div>
 
@@ -1249,7 +1308,7 @@ export const AdminAssessments: React.FC = () => {
                   onClick={() => setIsAnalysisReviewOpen(false)}
                   className="px-4 py-2 rounded-xl bg-[#222] text-neutral-400 hover:text-white text-xs font-semibold"
                 >
-                  إغلاق
+                  {bi('إغلاق', 'Close')}
                 </button>
 
                 {reviewReport.approvalStatus !== 'approved' && (
@@ -1260,7 +1319,7 @@ export const AdminAssessments: React.FC = () => {
                     className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-1.5 transition-colors disabled:opacity-50 shadow-lg shadow-emerald-950/40"
                   >
                     <CheckCircle className="w-4 h-4" />
-                    <span>{isApprovingReport ? 'جاري الاعتماد...' : 'اعتماد التقرير ونشره للعميل'}</span>
+                    <span>{isApprovingReport ? bi('جاري الاعتماد...', 'Approving...') : bi('اعتماد التقرير ونشره للعميل', 'Approve & Publish Report')}</span>
                   </button>
                 )}
               </div>

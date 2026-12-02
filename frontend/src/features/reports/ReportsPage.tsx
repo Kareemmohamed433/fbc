@@ -1,15 +1,13 @@
 import React, { useEffect, useState } from 'react';
-import { 
-  FileText, 
-  Download, 
-  Eye, 
-  CheckCircle2, 
-  AlertCircle, 
-  Calendar, 
-  ShieldCheck, 
-  TrendingUp, 
+import {
+  FileText,
+  Download,
+  Eye,
+  CheckCircle2,
+  AlertCircle,
+  ShieldCheck,
+  TrendingUp,
   X,
-  ExternalLink,
   Sparkles,
   Bot,
   BrainCircuit,
@@ -17,9 +15,11 @@ import {
   ShieldAlert,
   Lightbulb,
   Check,
-  ArrowRight
+  ArrowRight,
+  ArrowLeft
 } from 'lucide-react';
 import { reportApi } from '../../services/api';
+import { useLanguage } from '../../contexts/LanguageContext';
 import { Report } from '../../types';
 import { AssessmentDocumentsSection } from '../../components/common/AssessmentDocumentsSection';
 
@@ -28,10 +28,12 @@ interface ReportsPageProps {
 }
 
 export const ReportsPage: React.FC<ReportsPageProps> = ({ onNavigate }) => {
+  const { isRtl, dir, bi, formatDate, formatNumber } = useLanguage();
   const [reports, setReports] = useState<Report[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
-  const [error, setError] = useState<string | null>(null);
+  const [, setError] = useState<string | null>(null);
   const [selectedReport, setSelectedReport] = useState<Report | null>(null);
+  const [isDownloading, setIsDownloading] = useState<string | null>(null);
 
   // AI Analysis Modal State
   const [selectedAnalysis, setSelectedAnalysis] = useState<any | null>(null);
@@ -39,14 +41,20 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ onNavigate }) => {
   const [isLoadingAnalysis, setIsLoadingAnalysis] = useState<boolean>(false);
   const [isAnalysisModalOpen, setIsAnalysisModalOpen] = useState<boolean>(false);
 
-  const getReportFileUrl = (url?: string) => {
-    if (!url) return '#';
-    const token = localStorage.getItem('token');
-    if (token && url.startsWith('/api/')) {
-      const sep = url.includes('?') ? '&' : '?';
-      return `${url}${sep}token=${encodeURIComponent(token)}`;
+  const ForwardArrow = isRtl ? ArrowLeft : ArrowRight;
+
+  const handleDownloadReport = async (report: Report) => {
+    if (!report?.id) return;
+    setIsDownloading(report.id);
+    try {
+      const filename = `${report.reportNumber || 'FBC_Report'}_Diagnostic_Report.pdf`;
+      await reportApi.downloadReport(report.id, filename);
+    } catch (err: any) {
+      console.error('Report download error:', err);
+      alert(err?.message || bi('فشل تحميل التقرير. يرجى المحاولة مرة أخرى.', 'Failed to download report. Please try again.'));
+    } finally {
+      setIsDownloading(null);
     }
-    return url;
   };
 
   useEffect(() => {
@@ -59,7 +67,7 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ onNavigate }) => {
       const res = await reportApi.getReports();
       setReports(res.reports);
     } catch (err: any) {
-      setError(err.message || 'فشل تحميل قائمة التقارير');
+      setError(err.message || bi('فشل تحميل قائمة التقارير', 'Failed to load reports list'));
     } finally {
       setIsLoading(false);
     }
@@ -84,7 +92,9 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ onNavigate }) => {
     return (
       <div className="flex flex-col items-center justify-center min-h-[400px]">
         <div className="w-10 h-10 border-2 border-[#dfba73] border-t-transparent rounded-full animate-spin mb-4" />
-        <p className="text-sm font-mono text-[#dfba73]">جاري جلب التقارير التشخيصية الخاصة بشركتك...</p>
+        <p className="text-sm font-mono text-[#dfba73]">
+          {bi('جاري جلب التقارير التشخيصية الخاصة بشركتك...', 'Loading your company diagnostic reports...')}
+        </p>
       </div>
     );
   }
@@ -96,28 +106,31 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ onNavigate }) => {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <span className="text-xs font-mono text-[#dfba73] tracking-widest uppercase">
-              مخرجات منظومة CGI-OS™ التشخيصية
+              {bi('مخرجات منظومة CGI-OS™ التشخيصية', 'CGI-OS™ DIAGNOSTIC OUTPUTS')}
             </span>
             <h1 className="text-2xl sm:text-3xl font-extrabold text-ivory-100 font-heading mt-1">
-              التقارير التشخيصية التنفيذية
+              {bi('التقارير التشخيصية التنفيذية', 'Executive Diagnostic Reports')}
             </h1>
             <p className="text-xs sm:text-sm text-ivory-300 mt-2 max-w-2xl leading-relaxed">
-              كافة التقارير التشخيصية الصادرة لشركتك معتمدة ومحمية بأعلى معايير الخصوصية. يمكنك الاطلاع عليها، تنزيلها بصيغة PDF، استعراض التحليل الذكي المفصل، أو استشارة مستشارك الخاص المدعوم بالذكاء الاصطناعي والمبني حصرياً على بيانات شركتك.
+              {bi(
+                'كافة التقارير التشخيصية الصادرة لشركتك معتمدة ومحمية بأعلى معايير الخصوصية. يمكنك الاطلاع عليها، تنزيلها بصيغة PDF، استعراض التحليل الذكي المفصل، أو استشارة مستشارك الخاص المدعوم بالذكاء الاصطناعي والمبني حصرياً على بيانات شركتك.',
+                'All diagnostic reports issued for your company are certified and protected under strict privacy. You can preview them, download PDFs, view the 10-point AI analysis, or consult your private AI advisor built exclusively on your company data.'
+              )}
             </p>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 shrink-0">
             <button
               onClick={() => onNavigate?.('private-ai')}
               className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#dfba73]/20 to-[#dfba73]/10 border border-[#dfba73]/50 text-xs font-bold text-[#dfba73] hover:brightness-125 transition-all shadow-sm"
             >
               <Bot className="w-4 h-4 text-[#dfba73]" />
-              <span>مستشارك الذكي الخاص</span>
+              <span>{bi('مستشارك الذكي الخاص', 'Private AI Advisor')}</span>
             </button>
 
             <div className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[#101010] border border-[var(--border-subtle)] text-xs font-mono text-[#dfba73]">
               <ShieldCheck className="w-4 h-4 text-emerald-400" />
-              <span>{reports.length} تقارير معتمدة</span>
+              <span>{formatNumber(reports.length)} {bi('تقارير معتمدة', 'certified reports')}</span>
             </div>
           </div>
         </div>
@@ -130,16 +143,19 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ onNavigate }) => {
             <FileText className="w-8 h-8" />
           </div>
           <h3 className="text-lg font-bold text-ivory-100 font-heading">
-            لا توجد تقارير مكتملة حتى الآن
+            {bi('لا توجد تقارير مكتملة حتى الآن', 'No Completed Reports Yet')}
           </h3>
           <p className="text-xs sm:text-sm text-ivory-300 max-w-md mx-auto leading-relaxed">
-            يصدر التقرير التشخيصي التنفيذي تلقائياً خلال 24 ساعة من تسليم إجابات الفحص التجاري الخاص بشركتك.
+            {bi(
+              'يصدر التقرير التشخيصي التنفيذي تلقائياً خلال 24 ساعة من تسليم إجابات الفحص التجاري الخاص بشركتك.',
+              'Your executive diagnostic report is automatically issued within 24 hours of submitting your assessment.'
+            )}
           </p>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {reports.map((report) => (
-            <div 
+            <div
               key={report.id}
               className="rounded-2xl p-6 bg-[#191919] border border-[var(--border-subtle)] hover:border-[#dfba73]/40 transition-all flex flex-col justify-between space-y-6"
             >
@@ -154,29 +170,33 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ onNavigate }) => {
                         {report.title}
                       </h3>
                       <span className="text-[11px] font-mono text-ivory-400">
-                        كود التقرير: {report.reportNumber}
+                        {bi('كود التقرير:', 'Report ID:')} {report.reportNumber}
                       </span>
                     </div>
                   </div>
 
                   <span className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 shrink-0">
-                    معتمد
+                    {bi('معتمد', 'Approved')}
                   </span>
                 </div>
 
                 {/* Report Score & Findings */}
                 <div className="p-4 rounded-xl bg-[#101010] border border-[var(--border-subtle)] flex items-center justify-between">
                   <div>
-                    <span className="text-[11px] text-ivory-400 block font-mono">مؤشر النمو التجاري (CGS)</span>
+                    <span className="text-[11px] text-ivory-400 block font-mono">
+                      {bi('مؤشر النمو التجاري (CGS)', 'Commercial Growth Score (CGS)')}
+                    </span>
                     <span className="text-2xl font-extrabold text-gold-gradient font-mono">
-                      {report.scoreOverall} / 100
+                      {formatNumber(report.scoreOverall)} / 100
                     </span>
                   </div>
 
                   <div className="text-end">
-                    <span className="text-[11px] text-ivory-400 block font-mono">تاريخ الصدور</span>
+                    <span className="text-[11px] text-ivory-400 block font-mono">
+                      {bi('تاريخ الصدور', 'Issue Date')}
+                    </span>
                     <span className="text-xs font-semibold text-ivory-200">
-                      {report.createdAt.slice(0, 10)}
+                      {formatDate(report.createdAt)}
                     </span>
                   </div>
                 </div>
@@ -184,7 +204,9 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ onNavigate }) => {
                 {/* Leakage Points Preview */}
                 {report.revenueLeakagePoints && report.revenueLeakagePoints.length > 0 && (
                   <div className="space-y-1.5">
-                    <span className="text-xs font-bold text-[#dfba73] block">أبرز مواضع تسرب الإيراد المرصودة:</span>
+                    <span className="text-xs font-bold text-[#dfba73] block">
+                      {bi('أبرز مواضع تسرب الإيراد المرصودة:', 'Key Revenue Leakage Points Identified:')}
+                    </span>
                     {report.revenueLeakagePoints.slice(0, 3).map((pt, i) => (
                       <div key={i} className="text-xs text-ivory-300 flex items-center gap-2">
                         <span className="w-1.5 h-1.5 rounded-full bg-[#dfba73] shrink-0" />
@@ -204,7 +226,7 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ onNavigate }) => {
                     className="flex-1 py-2 px-3 rounded-xl text-xs font-bold bg-[#141414] border border-[#dfba73]/40 text-[#dfba73] hover:bg-[#dfba73]/10 transition-colors flex items-center justify-center gap-1.5 shadow-sm"
                   >
                     <Sparkles className="w-3.5 h-3.5" />
-                    <span>التحليل الذكي (10 محاور)</span>
+                    <span>{bi('التحليل الذكي (10 محاور)', '10-Point AI Analysis')}</span>
                   </button>
 
                   <button
@@ -213,7 +235,7 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ onNavigate }) => {
                     className="flex-1 py-2 px-3 rounded-xl text-xs font-bold bg-[#141414] border border-[var(--border-subtle)] hover:border-[#dfba73] text-ivory-200 hover:text-[#dfba73] transition-colors flex items-center justify-center gap-1.5"
                   >
                     <Bot className="w-3.5 h-3.5 text-[#dfba73]" />
-                    <span>استشارة المستشار الخاص</span>
+                    <span>{bi('استشارة المستشار الخاص', 'Consult Private Advisor')}</span>
                   </button>
                 </div>
 
@@ -224,19 +246,22 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ onNavigate }) => {
                     className="flex-1 py-2 px-3 rounded-xl text-xs font-bold bg-[#101010] border border-[var(--border-subtle)] hover:border-neutral-500 text-ivory-300 hover:text-white transition-colors flex items-center justify-center gap-1.5"
                   >
                     <Eye className="w-3.5 h-3.5" />
-                    <span>معاينة الملخص</span>
+                    <span>{bi('معاينة الملخص', 'Preview Summary')}</span>
                   </button>
 
-                  <a
-                    href={getReportFileUrl(report.fileUrl)}
-                    download
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="btn-primary-gold flex-1 py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm"
+                  <button
+                    type="button"
+                    onClick={() => handleDownloadReport(report)}
+                    disabled={isDownloading === report.id}
+                    className="btn-primary-gold flex-1 py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm disabled:opacity-60"
                   >
                     <Download className="w-3.5 h-3.5" />
-                    <span>تحميل PDF</span>
-                  </a>
+                    <span>
+                      {isDownloading === report.id
+                        ? bi('جاري التحميل...', 'Downloading...')
+                        : bi('تحميل PDF', 'Download PDF')}
+                    </span>
+                  </button>
                 </div>
               </div>
             </div>
@@ -251,7 +276,7 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ onNavigate }) => {
 
       {/* 10-Point AI Analysis Modal */}
       {isAnalysisModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-fadeIn">
+        <div dir={dir} className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-fadeIn">
           <div className="relative w-full max-w-4xl rounded-3xl bg-[#161616] border border-[#dfba73]/40 shadow-2xl overflow-hidden max-h-[92vh] flex flex-col">
             {/* Modal Header */}
             <div className="p-6 border-b border-[#262626] flex items-center justify-between bg-[#191919]">
@@ -265,7 +290,7 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ onNavigate }) => {
                       CGI-OS™ INTELLIGENT REPORT ANALYSIS
                     </span>
                     <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
-                      معتمد ومكتمل
+                      {bi('معتمد ومكتمل', 'Approved & Complete')}
                     </span>
                   </div>
                   <h3 className="text-base font-bold text-white mt-0.5">
@@ -287,7 +312,9 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ onNavigate }) => {
               {isLoadingAnalysis ? (
                 <div className="flex flex-col items-center justify-center py-16">
                   <div className="w-10 h-10 border-2 border-[#dfba73] border-t-transparent rounded-full animate-spin mb-4" />
-                  <p className="text-sm font-mono text-[#dfba73]">جاري تحميل التحليل الاستراتيجي للتقرير...</p>
+                  <p className="text-sm font-mono text-[#dfba73]">
+                    {bi('جاري تحميل التحليل الاستراتيجي للتقرير...', 'Loading strategic report analysis...')}
+                  </p>
                 </div>
               ) : selectedAnalysis ? (
                 <>
@@ -297,10 +324,10 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ onNavigate }) => {
                     <div className="p-4 rounded-2xl bg-[#121212] border border-[#2B2B2B] space-y-2">
                       <div className="flex items-center gap-2 text-[#dfba73] font-bold">
                         <FileText className="w-4 h-4" />
-                        <span>1. الخلاصة التنفيذية (Executive Summary)</span>
+                        <span>{bi('1. الخلاصة التنفيذية (Executive Summary)', '1. Executive Summary')}</span>
                       </div>
                       <p className="text-neutral-300 leading-relaxed">
-                        {selectedAnalysis.executiveSummary || 'لا توجد خلاصة متاحة'}
+                        {selectedAnalysis.executiveSummary || bi('لا توجد خلاصة متاحة', 'No summary available')}
                       </p>
                     </div>
 
@@ -308,10 +335,10 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ onNavigate }) => {
                     <div className="p-4 rounded-2xl bg-[#121212] border border-[#2B2B2B] space-y-2">
                       <div className="flex items-center gap-2 text-[#dfba73] font-bold">
                         <TrendingUp className="w-4 h-4" />
-                        <span>2. الوضع الراهن للشركة (Current Condition)</span>
+                        <span>{bi('2. الوضع الراهن للشركة (Current Condition)', '2. Current Company Condition')}</span>
                       </div>
                       <p className="text-neutral-300 leading-relaxed">
-                        {selectedAnalysis.companyCondition || 'لا يوجد تشخيص متاح'}
+                        {selectedAnalysis.companyCondition || bi('لا يوجد تشخيص متاح', 'No assessment available')}
                       </p>
                     </div>
                   </div>
@@ -321,7 +348,7 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ onNavigate }) => {
                     <div className="p-4 rounded-2xl bg-[#181212] border border-rose-900/30 space-y-2">
                       <div className="flex items-center gap-2 text-rose-400 font-bold">
                         <AlertCircle className="w-4 h-4" />
-                        <span>3. المشكلات الجوهرية المرصودة (Core Problems)</span>
+                        <span>{bi('3. المشكلات الجوهرية المرصودة (Core Problems)', '3. Core Problems Identified')}</span>
                       </div>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                         {selectedAnalysis.coreProblems.map((prob: string, idx: number) => (
@@ -337,10 +364,14 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ onNavigate }) => {
                   {/* SWOT Analysis Grid */}
                   {selectedAnalysis.swotAnalysis && (
                     <div className="space-y-2">
-                      <span className="text-neutral-400 font-bold block">4. تحليل الموقف الرباعي (SWOT Analysis)</span>
+                      <span className="text-neutral-400 font-bold block">
+                        {bi('4. تحليل الموقف الرباعي (SWOT Analysis)', '4. SWOT Analysis')}
+                      </span>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div className="p-3.5 rounded-2xl bg-[#0D1F15] border border-emerald-900/40 space-y-1.5">
-                          <span className="text-emerald-400 font-bold text-[11px] block">نقاط القوة (Strengths)</span>
+                          <span className="text-emerald-400 font-bold text-[11px] block">
+                            {bi('نقاط القوة (Strengths)', 'Strengths')}
+                          </span>
                           <ul className="space-y-1">
                             {selectedAnalysis.swotAnalysis.strengths?.map((s: string, i: number) => (
                               <li key={i} className="text-neutral-300 flex items-center gap-1.5 text-[11px]">
@@ -352,7 +383,9 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ onNavigate }) => {
                         </div>
 
                         <div className="p-3.5 rounded-2xl bg-[#221711] border border-amber-900/40 space-y-1.5">
-                          <span className="text-amber-400 font-bold text-[11px] block">نقاط الضعف (Weaknesses)</span>
+                          <span className="text-amber-400 font-bold text-[11px] block">
+                            {bi('نقاط الضعف (Weaknesses)', 'Weaknesses')}
+                          </span>
                           <ul className="space-y-1">
                             {selectedAnalysis.swotAnalysis.weaknesses?.map((w: string, i: number) => (
                               <li key={i} className="text-neutral-300 flex items-center gap-1.5 text-[11px]">
@@ -364,7 +397,9 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ onNavigate }) => {
                         </div>
 
                         <div className="p-3.5 rounded-2xl bg-[#0F1D2B] border border-blue-900/40 space-y-1.5">
-                          <span className="text-blue-400 font-bold text-[11px] block">فرص النمو (Opportunities)</span>
+                          <span className="text-blue-400 font-bold text-[11px] block">
+                            {bi('فرص النمو (Opportunities)', 'Opportunities')}
+                          </span>
                           <ul className="space-y-1">
                             {selectedAnalysis.swotAnalysis.opportunities?.map((o: string, i: number) => (
                               <li key={i} className="text-neutral-300 flex items-center gap-1.5 text-[11px]">
@@ -376,7 +411,9 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ onNavigate }) => {
                         </div>
 
                         <div className="p-3.5 rounded-2xl bg-[#281313] border border-rose-900/40 space-y-1.5">
-                          <span className="text-rose-400 font-bold text-[11px] block">التهديدات المحتملة (Threats)</span>
+                          <span className="text-rose-400 font-bold text-[11px] block">
+                            {bi('التهديدات المحتملة (Threats)', 'Threats')}
+                          </span>
                           <ul className="space-y-1">
                             {selectedAnalysis.swotAnalysis.threats?.map((t: string, i: number) => (
                               <li key={i} className="text-neutral-300 flex items-center gap-1.5 text-[11px]">
@@ -395,7 +432,7 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ onNavigate }) => {
                     <div className="p-4 rounded-2xl bg-[#121212] border border-[#2B2B2B] space-y-2">
                       <div className="flex items-center gap-2 text-[#dfba73] font-bold">
                         <Target className="w-4 h-4" />
-                        <span>5. مؤشرات الأداء والقياس (Key Performance Indicators)</span>
+                        <span>{bi('5. مؤشرات الأداء والقياس (Key Performance Indicators)', '5. Key Performance Indicators')}</span>
                       </div>
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                         {selectedAnalysis.indicators.map((ind: string, idx: number) => (
@@ -409,11 +446,10 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ onNavigate }) => {
 
                   {/* Risks & Opportunities */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    {/* Risks */}
                     <div className="p-4 rounded-2xl bg-[#181212] border border-rose-950/40 space-y-2">
                       <div className="flex items-center gap-2 text-rose-400 font-bold">
                         <ShieldAlert className="w-4 h-4" />
-                        <span>6. المخاطر الاستراتيجية والتشغيلية (Identified Risks)</span>
+                        <span>{bi('6. المخاطر الاستراتيجية والتشغيلية (Identified Risks)', '6. Identified Risks')}</span>
                       </div>
                       <ul className="space-y-1.5">
                         {selectedAnalysis.identifiedRisks?.map((r: string, idx: number) => (
@@ -425,11 +461,10 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ onNavigate }) => {
                       </ul>
                     </div>
 
-                    {/* Opportunities */}
                     <div className="p-4 rounded-2xl bg-[#121B14] border border-emerald-950/40 space-y-2">
                       <div className="flex items-center gap-2 text-emerald-400 font-bold">
                         <Lightbulb className="w-4 h-4" />
-                        <span>7. فرص التوسع ومضاعفة العائد (Growth Opportunities)</span>
+                        <span>{bi('7. فرص التوسع ومضاعفة العائد (Growth Opportunities)', '7. Growth Opportunities')}</span>
                       </div>
                       <ul className="space-y-1.5">
                         {selectedAnalysis.growthOpportunities?.map((g: string, idx: number) => (
@@ -447,7 +482,7 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ onNavigate }) => {
                     <div className="p-4 rounded-2xl bg-[#141414] border border-[#dfba73]/30 space-y-2">
                       <div className="flex items-center gap-2 text-[#dfba73] font-bold">
                         <Sparkles className="w-4 h-4" />
-                        <span>8. التوصيات التنفيذية المباشرة (Executive Recommendations)</span>
+                        <span>{bi('8. التوصيات التنفيذية المباشرة (Executive Recommendations)', '8. Executive Recommendations')}</span>
                       </div>
                       <div className="space-y-2">
                         {selectedAnalysis.recommendations.map((rec: string, idx: number) => (
@@ -462,9 +497,10 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ onNavigate }) => {
 
                   {/* Action Plan & Next Steps */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    {/* Action Plan */}
                     <div className="p-4 rounded-2xl bg-[#121212] border border-[#2B2B2B] space-y-2">
-                      <span className="text-[#dfba73] font-bold block">9. خطة العمل الزمنية (Action Plan)</span>
+                      <span className="text-[#dfba73] font-bold block">
+                        {bi('9. خطة العمل الزمنية (Action Plan)', '9. Action Plan')}
+                      </span>
                       <ul className="space-y-1.5">
                         {selectedAnalysis.actionPlan?.map((ap: string, idx: number) => (
                           <li key={idx} className="text-neutral-300 flex items-start gap-1.5">
@@ -475,13 +511,14 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ onNavigate }) => {
                       </ul>
                     </div>
 
-                    {/* Next Steps */}
                     <div className="p-4 rounded-2xl bg-[#121212] border border-[#2B2B2B] space-y-2">
-                      <span className="text-[#dfba73] font-bold block">10. الخطوات العملية القادمة (Next Steps)</span>
+                      <span className="text-[#dfba73] font-bold block">
+                        {bi('10. الخطوات العملية القادمة (Next Steps)', '10. Next Steps')}
+                      </span>
                       <ul className="space-y-1.5">
                         {selectedAnalysis.nextSteps?.map((ns: string, idx: number) => (
                           <li key={idx} className="text-neutral-300 flex items-start gap-1.5">
-                            <ArrowRight className="w-3.5 h-3.5 text-[#dfba73] mt-0.5 shrink-0" />
+                            <ForwardArrow className="w-3.5 h-3.5 text-[#dfba73] mt-0.5 shrink-0" />
                             <span>{ns}</span>
                           </li>
                         ))}
@@ -491,7 +528,7 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ onNavigate }) => {
                 </>
               ) : (
                 <div className="p-8 text-center text-neutral-400">
-                  لم يتم استخراج محاور التحليل الذكي لهذا التقرير بعد.
+                  {bi('لم يتم استخراج محاور التحليل الذكي لهذا التقرير بعد.', 'AI analysis has not been extracted for this report yet.')}
                 </div>
               )}
             </div>
@@ -507,7 +544,7 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ onNavigate }) => {
                 className="btn-primary-gold px-5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 shadow-sm"
               >
                 <Bot className="w-4 h-4" />
-                <span>محادثة استشارية فورية مع مستشارك الخاص</span>
+                <span>{bi('محادثة استشارية فورية مع مستشارك الخاص', 'Instant Consultation with Private AI Advisor')}</span>
               </button>
 
               <button
@@ -515,7 +552,7 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ onNavigate }) => {
                 onClick={() => setIsAnalysisModalOpen(false)}
                 className="px-5 py-2.5 rounded-xl bg-[#222] text-neutral-300 hover:text-white text-xs font-semibold"
               >
-                إغلاق
+                {bi('إغلاق', 'Close')}
               </button>
             </div>
           </div>
@@ -524,7 +561,7 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ onNavigate }) => {
 
       {/* Report Preview Modal */}
       {selectedReport && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#070709]/85 backdrop-blur-md animate-fadeIn">
+        <div dir={dir} className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#070709]/85 backdrop-blur-md animate-fadeIn">
           <div className="relative w-full max-w-3xl rounded-2xl bg-[#191919] border border-[#dfba73]/40 shadow-dark-card overflow-hidden p-6 sm:p-8 space-y-6 max-h-[90vh] overflow-y-auto">
             <div className="flex items-start justify-between border-b border-[var(--border-subtle)] pb-4">
               <div>
@@ -547,17 +584,21 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ onNavigate }) => {
             {/* Score & Summary */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="p-4 rounded-xl bg-[#101010] border border-[var(--border-subtle)]">
-                <span className="text-xs text-ivory-400 block font-mono">مؤشر النمو التجاري النهائي</span>
+                <span className="text-xs text-ivory-400 block font-mono">
+                  {bi('مؤشر النمو التجاري النهائي', 'Final Commercial Growth Score')}
+                </span>
                 <div className="text-3xl font-extrabold text-gold-gradient font-mono mt-1">
-                  {selectedReport.scoreOverall} / 100
+                  {formatNumber(selectedReport.scoreOverall)} / 100
                 </div>
               </div>
 
               <div className="p-4 rounded-xl bg-[#101010] border border-[var(--border-subtle)]">
-                <span className="text-xs text-ivory-400 block font-mono">حالة الاعتماد</span>
+                <span className="text-xs text-ivory-400 block font-mono">
+                  {bi('حالة الاعتماد', 'Approval Status')}
+                </span>
                 <div className="text-base font-bold text-emerald-400 mt-1 flex items-center gap-2">
                   <CheckCircle2 className="w-5 h-5" />
-                  <span>تقرير تشخيصي نهائي معتمد</span>
+                  <span>{bi('تقرير تشخيصي نهائي معتمد', 'Certified Final Diagnostic Report')}</span>
                 </div>
               </div>
             </div>
@@ -566,7 +607,7 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ onNavigate }) => {
             {selectedReport.summaryFindings && (
               <div className="space-y-2">
                 <h4 className="text-sm font-bold text-ivory-100 font-heading">
-                  الخلاصة التنفيذية والتشخيص التجاري:
+                  {bi('الخلاصة التنفيذية والتشخيص التجاري:', 'Executive Summary & Diagnostic Findings:')}
                 </h4>
                 <div className="p-4 rounded-xl bg-[#101010] border border-[var(--border-subtle)] text-xs text-ivory-200 leading-relaxed whitespace-pre-line">
                   {selectedReport.summaryFindings}
@@ -581,17 +622,22 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ onNavigate }) => {
                 onClick={() => setSelectedReport(null)}
                 className="px-5 py-2.5 rounded-xl border border-[var(--border-subtle)] text-xs font-semibold text-ivory-300 hover:text-ivory-100"
               >
-                إغلاق
+                {bi('إغلاق', 'Close')}
               </button>
 
-              <a
-                href={getReportFileUrl(selectedReport.fileUrl)}
-                download
-                className="btn-primary-gold px-6 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2"
+              <button
+                type="button"
+                onClick={() => handleDownloadReport(selectedReport)}
+                disabled={isDownloading === selectedReport.id}
+                className="btn-primary-gold px-6 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 disabled:opacity-60"
               >
                 <Download className="w-4 h-4" />
-                <span>تحميل المستند الرسمي (PDF)</span>
-              </a>
+                <span>
+                  {isDownloading === selectedReport.id
+                    ? bi('جاري التحميل...', 'Downloading...')
+                    : bi('تحميل المستند الرسمي (PDF)', 'Download Official PDF')}
+                </span>
+              </button>
             </div>
           </div>
         </div>

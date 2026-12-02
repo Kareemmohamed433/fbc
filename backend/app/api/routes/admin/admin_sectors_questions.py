@@ -1,3 +1,4 @@
+
 import uuid
 import json
 from datetime import datetime
@@ -75,6 +76,8 @@ def create_sector():
         ip_address=request.remote_addr
     )
     db.session.commit()
+    from app.services.public_knowledge_service import PublicKnowledgeService
+    PublicKnowledgeService.invalidate_cache()
 
     return jsonify({
         'message': 'تم إنشاء القطاع بنجاح',
@@ -131,6 +134,8 @@ def update_sector(sector_id):
         ip_address=request.remote_addr
     )
     db.session.commit()
+    from app.services.public_knowledge_service import PublicKnowledgeService
+    PublicKnowledgeService.invalidate_cache()
 
     return jsonify({
         'message': 'تم تحديث بيانات القطاع بنجاح',
@@ -159,6 +164,8 @@ def toggle_sector_status(sector_id):
         ip_address=request.remote_addr
     )
     db.session.commit()
+    from app.services.public_knowledge_service import PublicKnowledgeService
+    PublicKnowledgeService.invalidate_cache()
 
     return jsonify({
         'message': f"تم {'تفعيل' if sector.is_active else 'تعطيل'} القطاع بنجاح",
@@ -300,6 +307,8 @@ def delete_sector(sector_id):
     )
     db.session.delete(sector)
     db.session.commit()
+    from app.services.public_knowledge_service import PublicKnowledgeService
+    PublicKnowledgeService.invalidate_cache()
 
     return jsonify({'message': 'تم حذف القطاع بنجاح'}), 200
 

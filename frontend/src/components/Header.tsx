@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Globe, Menu, X, User, ShieldCheck } from 'lucide-react';
 import { Language, translations } from '../i18n/translations';
 import { normalizeRole } from '../types';
@@ -13,9 +13,9 @@ interface HeaderProps {
   userRole?: string;
 }
 
-export const Header: React.FC<HeaderProps> = ({ 
-  lang, 
-  onToggleLang, 
+export const Header: React.FC<HeaderProps> = ({
+  lang,
+  onToggleLang,
   onOpenAuth,
   isAuthenticated = false,
   onOpenPortal,
@@ -24,13 +24,24 @@ export const Header: React.FC<HeaderProps> = ({
 }) => {
   const [scrolled, setScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [activeSection, setActiveSection] = useState<string>('#home');
   const t = translations[lang];
+
+  const navRef = useRef<HTMLElement | null>(null);
+  const linkRefs = useRef<Record<string, HTMLAnchorElement | null>>({});
+  const isClickScrollingRef = useRef<boolean>(false);
+  const clickTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const [indicatorStyle, setIndicatorStyle] = useState<{
+    left: number;
+    width: number;
+    opacity: number;
+  }>({ left: 0, width: 0, opacity: 0 });
 
   useEffect(() => {
     const handleScroll = () => {
       setScrolled(window.scrollY > 20);
     };
-    window.addEventListener('scroll', handleScroll);
+    window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
@@ -39,34 +50,143 @@ export const Header: React.FC<HeaderProps> = ({
     { href: '#about', label: t.nav.about },
     { href: '#expertise', label: t.nav.expertise },
     { href: '#approach', label: t.nav.approach },
-    { 
-      href: '#cgios', 
+    {
+      href: '#cgios',
       label: (
         <span className="whitespace-nowrap inline-flex items-center">
           <bdi className="whitespace-nowrap">{t.nav.cgios}</bdi>
         </span>
-      ) 
+      )
     },
     { href: '#portfolio', label: t.nav.portfolio },
     { href: '#contact', label: t.nav.contact },
   ];
 
+  // High-precision viewport scroll-spy observer using getBoundingClientRect()
+  useEffect(() => {
+    const sectionIds = ['home', 'about', 'expertise', 'approach', 'cgios', 'portfolio', 'contact'];
+
+    const handleScrollSpy = () => {
+      if (isClickScrollingRef.current) return;
+
+      const scrollY = window.scrollY;
+      const viewportHeight = window.innerHeight;
+      const docHeight = document.documentElement.scrollHeight;
+
+      // 1. Top of page is always #home
+      if (scrollY < 90) {
+        setActiveSection('#home');
+        return;
+      }
+
+      // 2. Bottom of page reaches #contact
+      if (viewportHeight + scrollY >= docHeight - 70) {
+        setActiveSection('#contact');
+        return;
+      }
+
+      // 3. Scan sections in document order using true viewport bounding boxes
+      // A section becomes active when its top enters below the fixed 80px navbar trigger line (160px)
+      const triggerY = 160;
+      let activeId = 'home';
+
+      for (const id of sectionIds) {
+        const el = document.getElementById(id);
+        if (!el) continue;
+        const rect = el.getBoundingClientRect();
+        // The latest section in document order whose top has crossed the trigger line is active
+        if (rect.top <= triggerY) {
+          activeId = id;
+        }
+      }
+
+      setActiveSection(`#${activeId}`);
+    };
+
+    // Check on initial mount and hash
+    const hash = window.location.hash;
+    if (hash && sectionIds.includes(hash.replace('#', ''))) {
+      setActiveSection(hash);
+    } else {
+      handleScrollSpy();
+    }
+
+    const handleHashChange = () => {
+      const currentHash = window.location.hash;
+      if (currentHash && sectionIds.includes(currentHash.replace('#', ''))) {
+        setActiveSection(currentHash);
+      }
+    };
+
+    window.addEventListener('scroll', handleScrollSpy, { passive: true });
+    window.addEventListener('hashchange', handleHashChange);
+
+    return () => {
+      window.removeEventListener('scroll', handleScrollSpy);
+      window.removeEventListener('hashchange', handleHashChange);
+      if (clickTimeoutRef.current) clearTimeout(clickTimeoutRef.current);
+    };
+  }, []);
+
+  // Update golden indicator position strictly matching the active link
+  const updateIndicatorPosition = useCallback(() => {
+    const navEl = navRef.current;
+    const activeEl = linkRefs.current[activeSection];
+    if (navEl && activeEl) {
+      const navRect = navEl.getBoundingClientRect();
+      const activeRect = activeEl.getBoundingClientRect();
+
+      // Screen-accurate relative coordinates preventing any boundary overlap
+      const left = activeRect.left - navRect.left;
+      const width = activeRect.width;
+
+      setIndicatorStyle({
+        left,
+        width,
+        opacity: 1
+      });
+    } else {
+      setIndicatorStyle(prev => ({ ...prev, opacity: 0 }));
+    }
+  }, [activeSection]);
+
+  useEffect(() => {
+    updateIndicatorPosition();
+    const rafId = requestAnimationFrame(updateIndicatorPosition);
+    window.addEventListener('resize', updateIndicatorPosition);
+    return () => {
+      cancelAnimationFrame(rafId);
+      window.removeEventListener('resize', updateIndicatorPosition);
+    };
+  }, [updateIndicatorPosition, lang]);
+
   const handleNavClick = (e: React.MouseEvent<HTMLAnchorElement>, href: string) => {
     e.preventDefault();
+    setActiveSection(href);
+    isClickScrollingRef.current = true;
+    if (clickTimeoutRef.current) clearTimeout(clickTimeoutRef.current);
+    clickTimeoutRef.current = setTimeout(() => {
+      isClickScrollingRef.current = false;
+    }, 900);
+
     setMobileMenuOpen(false);
     const target = document.querySelector(href);
     if (target) {
-      target.scrollIntoView({ behavior: 'smooth' });
+      const headerOffset = 80;
+      const elementTop = target.getBoundingClientRect().top + window.scrollY;
+      window.scrollTo({
+        top: Math.max(0, elementTop - headerOffset + 2),
+        behavior: 'smooth'
+      });
     }
   };
 
   return (
     <header
-      className={`fixed top-0 inset-x-0 z-40 transition-all duration-300 ${
-        scrolled
-          ? 'bg-[#070709]/95 backdrop-blur-md border-b border-[var(--border-subtle)] shadow-dark-card'
-          : 'bg-transparent border-b border-transparent'
-      }`}
+      className={`fixed top-0 inset-x-0 z-40 transition-all duration-300 ${scrolled
+        ? 'bg-[#070709]/95 backdrop-blur-md border-b border-[var(--border-subtle)] shadow-dark-card'
+        : 'bg-transparent border-b border-transparent'
+        }`}
     >
       {/* 
         Navbar Container:
@@ -76,7 +196,11 @@ export const Header: React.FC<HeaderProps> = ({
       */}
       <div className="w-full max-w-[1400px] mx-auto px-6 h-[80px] flex items-center justify-between gap-6">
         {/* Logo Section */}
-        <a href="#home" className="flex items-center gap-3 shrink-0 group">
+        <a
+          href="#home"
+          onClick={(e) => handleNavClick(e, '#home')}
+          className="flex items-center gap-3 shrink-0 group cursor-pointer"
+        >
           <div className="relative shrink-0">
             <div className="absolute -inset-1 bg-[#c5a880]/30 rounded-lg blur-sm group-hover:bg-[#c5a880]/50 transition-all duration-300" />
             <img
@@ -95,19 +219,44 @@ export const Header: React.FC<HeaderProps> = ({
           </div>
         </a>
 
-        {/* Center Navigation Links (Visible on >= 1280px) */}
-        <nav className="hidden xl:flex items-center justify-center gap-[24px] flex-1">
-          {navLinks.map((link, idx) => (
-            <a
-              key={idx}
-              href={link.href}
-              onClick={(e) => handleNavClick(e, link.href)}
-              className="text-[15px] font-semibold text-ivory-200/90 hover:text-[#dfba73] transition-colors relative py-1.5 whitespace-nowrap shrink-0 group"
-            >
-              {link.label}
-              <span className="absolute bottom-0 inset-inline-start-0 w-0 h-0.5 bg-[#dfba73] transition-all duration-300 group-hover:w-full" />
-            </a>
-          ))}
+        {/* Center Navigation Links (Visible on >= 1280px) with Golden Active Indicator */}
+        <nav
+          ref={navRef}
+          className="relative hidden xl:flex items-center justify-center gap-[24px] flex-1 py-1"
+        >
+          {navLinks.map((link, idx) => {
+            const isActive = activeSection === link.href;
+            return (
+              <a
+                key={idx}
+                ref={(el) => { linkRefs.current[link.href] = el; }}
+                href={link.href}
+                onClick={(e) => handleNavClick(e, link.href)}
+                className={`text-[15px] transition-colors relative py-1.5 px-0.5 whitespace-nowrap shrink-0 group ${isActive
+                  ? 'font-bold text-[#dfba73]'
+                  : 'font-medium text-ivory-200/90 hover:text-[#dfba73]'
+                  }`}
+              >
+                {link.label}
+                {/* Subtle hover feedback for non-active links */}
+                {!isActive && (
+                  <span className="absolute bottom-0 inset-x-0 w-0 h-0.5 bg-[#dfba73]/40 transition-all duration-300 group-hover:w-full" />
+                )}
+              </a>
+            );
+          })}
+
+          {/* Smooth Golden Indicator Underline - Strictly Contained Within Active Link */}
+          <span
+            className="absolute bottom-0 h-[2.5px] rounded-full pointer-events-none transition-all duration-300 ease-out"
+            style={{
+              left: `${indicatorStyle.left}px`,
+              width: `${indicatorStyle.width}px`,
+              opacity: indicatorStyle.opacity,
+              background: 'linear-gradient(90deg, #c5a880 0%, #dfba73 50%, #c5a880 100%)',
+              boxShadow: '0 1px 8px rgba(223, 186, 115, 0.45)',
+            }}
+          />
         </nav>
 
         {/* Action Buttons (Visible on >= 1280px) */}
@@ -131,7 +280,7 @@ export const Header: React.FC<HeaderProps> = ({
                   className="h-[44px] px-4 rounded-xl flex items-center gap-2 text-[14px] font-bold text-white bg-[#1C1C1C] hover:bg-[#252525] border border-[#C6A15B]/40 shadow-sm transition-all whitespace-nowrap shrink-0"
                 >
                   <span className="w-2 h-2 rounded-full bg-[#C6A15B] animate-pulse" />
-                  <span className="whitespace-nowrap">لوحة الإدارة</span>
+                  <span className="whitespace-nowrap">{lang === 'en' ? 'Admin Panel' : 'لوحة الإدارة'}</span>
                 </button>
               )}
               <button
@@ -139,7 +288,7 @@ export const Header: React.FC<HeaderProps> = ({
                 className="h-[44px] px-5 rounded-xl flex items-center gap-2 text-[15px] font-bold text-[#070709] bg-gold-metallic hover:brightness-105 shadow-gold-sm transition-all whitespace-nowrap shrink-0"
               >
                 <ShieldCheck className="w-4 h-4 shrink-0" />
-                <span className="whitespace-nowrap">بوابة العملاء التنفيذية</span>
+                <span className="whitespace-nowrap">{lang === 'en' ? 'Client Portal' : 'بوابة العملاء التنفيذية'}</span>
               </button>
             </div>
           ) : (
@@ -186,17 +335,24 @@ export const Header: React.FC<HeaderProps> = ({
       {/* Mobile / Tablet Collapsible Menu (Below 1280px) */}
       {mobileMenuOpen && (
         <div className="xl:hidden bg-[#070709]/98 border-b border-[var(--border-subtle)] px-6 py-6 backdrop-blur-xl animate-fadeIn max-h-[85vh] overflow-y-auto">
-          <nav className="flex flex-col gap-4 text-start">
-            {navLinks.map((link, idx) => (
-              <a
-                key={idx}
-                href={link.href}
-                onClick={(e) => handleNavClick(e, link.href)}
-                className="text-[15px] font-semibold text-ivory-100 hover:text-[#dfba73] py-1.5 whitespace-nowrap"
-              >
-                {link.label}
-              </a>
-            ))}
+          <nav className="flex flex-col gap-2 text-start">
+            {navLinks.map((link, idx) => {
+              const isActive = activeSection === link.href;
+              return (
+                <a
+                  key={idx}
+                  href={link.href}
+                  onClick={(e) => handleNavClick(e, link.href)}
+                  className={`text-[15px] py-2 px-3 rounded-xl transition-all whitespace-nowrap flex items-center justify-between ${isActive
+                    ? 'text-[#dfba73] bg-[#dfba73]/10 font-bold border-s-2 border-[#dfba73]'
+                    : 'text-ivory-100 hover:text-[#dfba73] font-medium'
+                    }`}
+                >
+                  <span>{link.label}</span>
+                  {isActive && <span className="w-1.5 h-1.5 rounded-full bg-[#dfba73]" />}
+                </a>
+              );
+            })}
             <div className="h-px bg-[var(--border-subtle)] my-2" />
             <div className="flex flex-col gap-3">
               {isAuthenticated ? (
@@ -208,7 +364,7 @@ export const Header: React.FC<HeaderProps> = ({
                   className="w-full h-[44px] flex items-center justify-center gap-2 rounded-xl bg-gold-metallic text-[15px] font-bold text-[#070709] shadow-gold-sm whitespace-nowrap"
                 >
                   <ShieldCheck className="w-4 h-4" />
-                  <span className="whitespace-nowrap">بوابة العملاء التنفيذية</span>
+                  <span className="whitespace-nowrap">{lang === 'en' ? 'Client Portal' : 'بوابة العملاء التنفيذية'}</span>
                 </button>
               ) : (
                 <>

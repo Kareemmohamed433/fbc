@@ -50,18 +50,9 @@ def normalize_role(role: str) -> str:
     return clean
 
 def get_current_user():
-    """Retrieve the authenticated User model instance with safe validation (supports Header & Query Token for downloads)"""
-    token = request.args.get('token')
-    if token and not request.headers.get('Authorization'):
-        from flask_jwt_extended import decode_token
-        try:
-            decoded = decode_token(token)
-            user_id = decoded.get('sub')
-        except Exception:
-            raise UnauthorizedError("Invalid or expired session token")
-    else:
-        verify_jwt_in_request()
-        user_id = get_jwt_identity()
+    """Retrieve the authenticated User model instance strictly from Authorization Bearer JWT."""
+    verify_jwt_in_request()
+    user_id = get_jwt_identity()
 
     user = User.query.get(user_id)
     if not user:

@@ -3,15 +3,14 @@ import {
   TicketPercent,
   Plus,
   Trash2,
-  CheckCircle,
-  XCircle,
-  Calendar,
   X,
   Tag
 } from 'lucide-react';
 import { adminApi } from '../../services/api';
+import { useLanguage } from '../../contexts/LanguageContext';
 
 export const AdminCoupons: React.FC = () => {
+  const { dir, bi, formatNumber } = useLanguage();
   const [coupons, setCoupons] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isCreateOpen, setIsCreateOpen] = useState<boolean>(false);
@@ -52,13 +51,16 @@ export const AdminCoupons: React.FC = () => {
         usageLimit,
         description
       });
-      setMessage({ text: `تم إنشاء الكوبون ${code.toUpperCase()} بنجاح`, type: 'success' });
+      setMessage({
+        text: bi(`تم إنشاء الكوبون ${code.toUpperCase()} بنجاح`, `Coupon ${code.toUpperCase()} created successfully`),
+        type: 'success'
+      });
       setIsCreateOpen(false);
       setCode('');
       setDescription('');
       fetchCoupons();
     } catch (err: any) {
-      setMessage({ text: err.message || 'فشل إنشاء الكوبون', type: 'error' });
+      setMessage({ text: err.message || bi('فشل إنشاء الكوبون', 'Failed to create coupon'), type: 'error' });
     }
   };
 
@@ -67,18 +69,21 @@ export const AdminCoupons: React.FC = () => {
       await adminApi.toggleCoupon(id);
       fetchCoupons();
     } catch (err: any) {
-      setMessage({ text: err.message || 'فشل تغيير حالة الكوبون', type: 'error' });
+      setMessage({ text: err.message || bi('فشل تغيير حالة الكوبون', 'Failed to toggle coupon status'), type: 'error' });
     }
   };
 
   const handleDelete = async (id: string, couponCode: string) => {
-    if (!confirm(`هل أنت متأكد من حذف الكوبون ${couponCode}؟`)) return;
+    if (!confirm(bi(`هل أنت متأكد من حذف الكوبون ${couponCode}؟`, `Are you sure you want to delete coupon ${couponCode}?`))) return;
     try {
       await adminApi.deleteCoupon(id);
-      setMessage({ text: `تم حذف الكوبون ${couponCode}`, type: 'success' });
+      setMessage({
+        text: bi(`تم حذف الكوبون ${couponCode}`, `Coupon ${couponCode} deleted`),
+        type: 'success'
+      });
       fetchCoupons();
     } catch (err: any) {
-      setMessage({ text: err.message || 'فشل حذف الكوبون', type: 'error' });
+      setMessage({ text: err.message || bi('فشل حذف الكوبون', 'Failed to delete coupon'), type: 'error' });
     }
   };
 
@@ -88,10 +93,13 @@ export const AdminCoupons: React.FC = () => {
         <div>
           <h1 className="text-xl font-bold text-white flex items-center gap-2">
             <TicketPercent className="w-5 h-5 text-[#C6A15B]" />
-            <span>إدارة الكوبونات والخصومات الترويجية</span>
+            <span>{bi('إدارة الكوبونات والخصومات الترويجية', 'Coupons & Promotional Discounts')}</span>
           </h1>
           <p className="text-xs text-neutral-400 mt-1">
-            إنشاء أكواد الخصم • تحديد نسب أو مبالغ الخصم • تقييد سقف الاستخدام ومتابعة معدلات التحويل.
+            {bi(
+              'إنشاء أكواد الخصم • تحديد نسب أو مبالغ الخصم • تقييد سقف الاستخدام ومتابعة معدلات التحويل.',
+              'Create promo codes • Set percentage or fixed discounts • Limit usage & track conversion.'
+            )}
           </p>
         </div>
         <button
@@ -99,7 +107,7 @@ export const AdminCoupons: React.FC = () => {
           className="flex items-center gap-2 px-4 py-2.5 bg-[#C6A15B] hover:bg-[#dfba73] text-black font-bold rounded-xl text-xs transition-colors self-start sm:self-auto"
         >
           <Plus className="w-4 h-4" />
-          <span>إنشاء كوبون جديد</span>
+          <span>{bi('إنشاء كوبون جديد', 'Create New Coupon')}</span>
         </button>
       </div>
 
@@ -119,11 +127,11 @@ export const AdminCoupons: React.FC = () => {
         {isLoading ? (
           <div className="col-span-full py-12 text-center text-neutral-500">
             <div className="w-6 h-6 border-2 border-[#C6A15B] border-t-transparent rounded-full animate-spin mx-auto mb-2" />
-            <span>جاري تحميل الكوبونات...</span>
+            <span>{bi('جاري تحميل الكوبونات...', 'Loading coupons...')}</span>
           </div>
         ) : coupons.length === 0 ? (
           <div className="col-span-full py-12 text-center text-neutral-500 bg-[#181818] rounded-2xl border border-[#262626]">
-            لا توجد كوبونات خصم نشطة حالياً
+            {bi('لا توجد كوبونات خصم نشطة حالياً', 'No active discount coupons found')}
           </div>
         ) : (
           coupons.map(c => (
@@ -141,19 +149,25 @@ export const AdminCoupons: React.FC = () => {
                   <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${
                     c.isActive ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' : 'bg-neutral-800 text-neutral-400'
                   }`}>
-                    {c.isActive ? 'مفعّل' : 'معطّل'}
+                    {c.isActive ? bi('مفعّل', 'Active') : bi('معطّل', 'Disabled')}
                   </span>
                 </div>
 
                 <div className="text-2xl font-black text-[#C6A15B] mb-1">
-                  {c.discountType === 'percentage' ? `${c.discountValue}% خصم` : `${c.discountValue} ${c.currencyCode || 'SAR'} خصم`}
+                  {c.discountType === 'percentage'
+                    ? bi(`${formatNumber(c.discountValue)}% خصم`, `${formatNumber(c.discountValue)}% OFF`)
+                    : bi(`${formatNumber(c.discountValue)} ${c.currencyCode || 'SAR'} خصم`, `${formatNumber(c.discountValue)} ${c.currencyCode || 'SAR'} OFF`)}
                 </div>
-                <p className="text-xs text-neutral-400 mb-4">{c.description || 'خصم خاص على باقات الفحص'}</p>
+                <p className="text-xs text-neutral-400 mb-4">
+                  {c.description || bi('خصم خاص على باقات الفحص', 'Special discount on diagnostic plans')}
+                </p>
 
                 <div className="space-y-1.5 text-xs text-neutral-400 bg-[#131313] p-3 rounded-xl border border-[#1E1E1E]">
                   <div className="flex justify-between">
-                    <span>الاستخدام:</span>
-                    <strong className="text-white font-mono">{c.usedCount} / {c.usageLimit}</strong>
+                    <span>{bi('الاستخدام:', 'Usage:')}</span>
+                    <strong className="text-white font-mono">
+                      {formatNumber(c.usedCount)} / {formatNumber(c.usageLimit)}
+                    </strong>
                   </div>
                   <div className="w-full bg-[#222] h-1.5 rounded-full overflow-hidden">
                     <div
@@ -163,8 +177,8 @@ export const AdminCoupons: React.FC = () => {
                   </div>
                   {c.minOrderAmount > 0 && (
                     <div className="flex justify-between text-[11px] text-neutral-500 pt-1">
-                      <span>الحد الأدنى للطلب:</span>
-                      <span>{c.minOrderAmount} SAR</span>
+                      <span>{bi('الحد الأدنى للطلب:', 'Min. Order:')}</span>
+                      <span>{formatNumber(c.minOrderAmount)} SAR</span>
                     </div>
                   )}
                 </div>
@@ -175,12 +189,12 @@ export const AdminCoupons: React.FC = () => {
                   onClick={() => handleToggle(c.id)}
                   className={`font-semibold ${c.isActive ? 'text-amber-400 hover:text-amber-300' : 'text-emerald-400 hover:text-emerald-300'}`}
                 >
-                  {c.isActive ? 'تعطيل الكوبون' : 'تفعيل الكوبون'}
+                  {c.isActive ? bi('تعطيل الكوبون', 'Disable Coupon') : bi('تفعيل الكوبون', 'Enable Coupon')}
                 </button>
                 <button
                   onClick={() => handleDelete(c.id, c.code)}
                   className="p-1.5 rounded-lg text-neutral-500 hover:text-red-400 hover:bg-red-500/10 transition-colors"
-                  title="حذف الكوبون"
+                  title={bi('حذف الكوبون', 'Delete coupon')}
                 >
                   <Trash2 className="w-4 h-4" />
                 </button>
@@ -192,12 +206,12 @@ export const AdminCoupons: React.FC = () => {
 
       {/* Create Coupon Modal */}
       {isCreateOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fade-in">
+        <div dir={dir} className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fade-in">
           <div className="bg-[#181818] border border-[#2E2E2E] rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4">
             <div className="flex items-center justify-between border-b border-[#252525] pb-3">
               <h3 className="text-base font-bold text-white flex items-center gap-2">
                 <Tag className="w-4 h-4 text-[#C6A15B]" />
-                <span>إنشاء كود خصم جديد</span>
+                <span>{bi('إنشاء كود خصم جديد', 'Create New Promo Code')}</span>
               </h3>
               <button onClick={() => setIsCreateOpen(false)} className="text-neutral-400 hover:text-white">
                 <X className="w-4 h-4" />
@@ -206,32 +220,35 @@ export const AdminCoupons: React.FC = () => {
 
             <form onSubmit={handleCreateCoupon} className="space-y-4 text-xs">
               <div>
-                <label className="text-neutral-400 block mb-1">كود الكوبون (حروف وأرقام)</label>
+                <label className="text-neutral-400 block mb-1">
+                  {bi('كود الكوبون (حروف وأرقام)', 'Coupon Code (Alphanumeric)')}
+                </label>
                 <input
                   type="text"
                   required
                   value={code}
                   onChange={(e) => setCode(e.target.value.toUpperCase())}
-                  placeholder="مثال: SUMMER2026"
+                  placeholder="SUMMER2026"
+                  dir="ltr"
                   className="w-full bg-[#121212] border border-[#333] rounded-xl px-3 py-2 text-white font-mono uppercase focus:outline-none focus:border-[#C6A15B]"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-neutral-400 block mb-1">نوع الخصم</label>
+                  <label className="text-neutral-400 block mb-1">{bi('نوع الخصم', 'Discount Type')}</label>
                   <select
                     value={discountType}
                     onChange={(e) => setDiscountType(e.target.value)}
                     className="w-full bg-[#121212] border border-[#333] rounded-xl px-3 py-2 text-white focus:outline-none focus:border-[#C6A15B]"
                   >
-                    <option value="percentage">نسبة مئوية (%)</option>
-                    <option value="fixed">مبلغ مقطوع (Fixed)</option>
+                    <option value="percentage">{bi('نسبة مئوية (%)', 'Percentage (%)')}</option>
+                    <option value="fixed">{bi('مبلغ مقطوع (Fixed)', 'Fixed Amount')}</option>
                   </select>
                 </div>
 
                 <div>
-                  <label className="text-neutral-400 block mb-1">قيمة الخصم</label>
+                  <label className="text-neutral-400 block mb-1">{bi('قيمة الخصم', 'Discount Value')}</label>
                   <input
                     type="number"
                     min="1"
@@ -245,7 +262,7 @@ export const AdminCoupons: React.FC = () => {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-neutral-400 block mb-1">الحد الأقصى للاستخدام</label>
+                  <label className="text-neutral-400 block mb-1">{bi('الحد الأقصى للاستخدام', 'Usage Limit')}</label>
                   <input
                     type="number"
                     min="1"
@@ -257,7 +274,7 @@ export const AdminCoupons: React.FC = () => {
                 </div>
 
                 <div>
-                  <label className="text-neutral-400 block mb-1">الحد الأدنى للطلب</label>
+                  <label className="text-neutral-400 block mb-1">{bi('الحد الأدنى للطلب', 'Min. Order Amount')}</label>
                   <input
                     type="number"
                     min="0"
@@ -269,12 +286,12 @@ export const AdminCoupons: React.FC = () => {
               </div>
 
               <div>
-                <label className="text-neutral-400 block mb-1">الوصف التسويقي</label>
+                <label className="text-neutral-400 block mb-1">{bi('الوصف التسويقي', 'Promotional Description')}</label>
                 <input
                   type="text"
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  placeholder="مثال: خصم حصري للشركات الناشئة..."
+                  placeholder={bi('مثال: خصم حصري للشركات الناشئة...', 'e.g., Exclusive startup discount...')}
                   className="w-full bg-[#121212] border border-[#333] rounded-xl px-3 py-2 text-white focus:outline-none focus:border-[#C6A15B]"
                 />
               </div>
@@ -285,13 +302,13 @@ export const AdminCoupons: React.FC = () => {
                   onClick={() => setIsCreateOpen(false)}
                   className="px-4 py-2 rounded-xl bg-[#222] text-neutral-300 hover:bg-[#2A2A2A]"
                 >
-                  إلغاء
+                  {bi('إلغاء', 'Cancel')}
                 </button>
                 <button
                   type="submit"
                   className="px-5 py-2 rounded-xl bg-[#C6A15B] hover:bg-[#dfba73] text-black font-bold"
                 >
-                  حفظ الكوبون
+                  {bi('حفظ الكوبون', 'Save Coupon')}
                 </button>
               </div>
             </form>

@@ -179,21 +179,41 @@ def test_tracking_and_support_info(client, registered_user):
     assert 'wa.me' in sup_data['whatsappLink']
     assert sup_data['slaReportHours'] == 24
 
-def test_ai_assistant_endpoint(client, registered_user):
-    # Public query
+def test_ai_assistant_endpoint(client, registered_user, monkeypatch):
+    from app.services.gemini_client import GeminiClient
+    from app.services.public_gemini_service import PublicGeminiAssistantService
+
+    PublicGeminiAssistantService.reset_rate_limits()
+    captured_calls = []
+
+    def fake_gemini(cls, contents, system_instruction, **kwargs):
+        captured_calls.append({"contents": contents, "system": system_instruction})
+        user_text = contents[-1]["parts"][0]["text"]
+        return {
+            "content": f"إجابة Gemini العامة حول: {user_text}",
+            "model": "gemini-3.5-flash-lite",
+            "usage": {"totalTokenCount": 42},
+        }
+
+    monkeypatch.setattr(GeminiClient, "generate_content", classmethod(fake_gemini))
+
+    # Public query without authentication -> uses Google Gemini
     res = client.post('/api/v1/ai/chat', json={
         'message': 'إيه هي خطوات الاشتراك والفحص؟'
     })
     assert res.status_code == 200
     data = res.get_json()
     assert 'message' in data
+    assert data.get('provider') == 'google-gemini'
+    assert data.get('model') == 'gemini-3.5-flash-lite'
     assert len(data['message']) > 10
 
-    # Authenticated client query about reports
+    # Even if an authenticated client calls public /ai/chat, it stays strictly public
     headers = registered_user['headers']
     auth_res = client.post('/api/v1/ai/chat', headers=headers, json={
-        'message': 'هو التقرير بتاعي خلص؟'
+        'message': 'ما هي الباقات المتاحة؟'
     })
     assert auth_res.status_code == 200
     auth_data = auth_res.get_json()
-    assert 'message' in auth_data
+    assert auth_data.get('provider') == 'google-gemini'
+    assert len(captured_calls) == 2

@@ -5,19 +5,20 @@ import {
   TrendingUp,
   FileCheck2,
   Clock,
-  AlertTriangle,
   LifeBuoy,
   Activity,
   ArrowUpRight,
   RefreshCw
 } from 'lucide-react';
 import { adminApi } from '../../services/api';
+import { useLanguage } from '../../contexts/LanguageContext';
 
 interface AdminDashboardProps {
   onNavigate: (page: string) => void;
 }
 
 export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) => {
+  const { bi, formatDate, formatNumber } = useLanguage();
   const [data, setData] = useState<any>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
 
@@ -49,49 +50,49 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
 
   const kpiCards = [
     {
-      title: 'إجمالي العملاء المسجلين',
-      value: kpis.totalClients,
-      sub: 'عملاء ونماذج أعمال معتمدة',
+      title: bi('إجمالي العملاء المسجلين', 'Total Registered Clients'),
+      value: formatNumber(kpis.totalClients || 0),
+      sub: bi('عملاء ونماذج أعمال معتمدة', 'Approved clients & business profiles'),
       icon: Users,
       action: () => onNavigate('customers'),
       color: 'text-blue-400'
     },
     {
-      title: 'الاشتراكات النشطة',
-      value: kpis.activeSubscriptions,
-      sub: 'خطط فحص واستشارات سارية',
+      title: bi('الاشتراكات النشطة', 'Active Subscriptions'),
+      value: formatNumber(kpis.activeSubscriptions || 0),
+      sub: bi('خطط فحص واستشارات سارية', 'Active diagnostic & advisory plans'),
       icon: ShieldCheck,
       action: () => onNavigate('subscriptions'),
       color: 'text-emerald-400'
     },
     {
-      title: 'طلبات الفحص قيد المراجعة',
-      value: kpis.pendingReviews,
-      sub: `${kpis.overdueCount} متجاوزة موعد SLA`,
+      title: bi('طلبات الفحص قيد المراجعة', 'Assessments Under Review'),
+      value: formatNumber(kpis.pendingReviews || 0),
+      sub: bi(`${formatNumber(kpis.overdueCount || 0)} متجاوزة موعد SLA`, `${formatNumber(kpis.overdueCount || 0)} overdue SLA`),
       icon: Clock,
       action: () => onNavigate('assessments'),
       color: kpis.overdueCount > 0 ? 'text-amber-400' : 'text-[#C6A15B]'
     },
     {
-      title: 'التقارير المعتمدة والمسلمة',
-      value: kpis.reportsDeliveredMonth,
-      sub: 'تقارير فحص تسرب الإيرادات',
+      title: bi('التقارير المعتمدة والمسلمة', 'Approved & Delivered Reports'),
+      value: formatNumber(kpis.reportsDeliveredMonth || 0),
+      sub: bi('تقارير فحص تسرب الإيرادات', 'Revenue leakage diagnostic reports'),
       icon: FileCheck2,
       action: () => onNavigate('assessments'),
       color: 'text-purple-400'
     },
     {
-      title: 'إجمالي الإيرادات المحصلة',
-      value: `${(kpis.totalRevenue || 0).toLocaleString()} SAR`,
-      sub: 'عبر الدفع الإلكتروني المؤكد',
+      title: bi('إجمالي الإيرادات المحصلة', 'Total Collected Revenue'),
+      value: `${formatNumber(kpis.totalRevenue || 0)} SAR`,
+      sub: bi('عبر الدفع الإلكتروني المؤكد', 'Via confirmed electronic payment'),
       icon: TrendingUp,
       action: () => onNavigate('subscriptions'),
       color: 'text-[#E6C687]'
     },
     {
-      title: 'نسبة الالتزام بـ SLA',
-      value: `${kpis.slaComplianceRate}%`,
-      sub: 'تسليم التقارير خلال الموعد',
+      title: bi('نسبة الالتزام بـ SLA', 'SLA Compliance Rate'),
+      value: `${formatNumber(kpis.slaComplianceRate || 0)}%`,
+      sub: bi('تسليم التقارير خلال الموعد', 'Reports delivered on schedule'),
       icon: Activity,
       action: () => onNavigate('assessments'),
       color: 'text-emerald-400'
@@ -104,11 +105,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-gradient-to-r from-[#191919] via-[#161616] to-[#191919] p-6 rounded-2xl border border-[#2A2A2A]">
         <div>
           <h1 className="text-2xl font-black text-white flex items-center gap-2">
-            <span>لوحة المؤشرات والعمليات المركزية</span>
+            <span>{bi('لوحة المؤشرات والعمليات المركزية', 'Central KPIs & Operations Dashboard')}</span>
             <span className="text-xs bg-[#C6A15B]/20 text-[#C6A15B] px-2 py-0.5 rounded font-mono">LIVE OPS</span>
           </h1>
           <p className="text-sm text-neutral-400 mt-1">
-            متابعة فورية لتدفق طلبات فحص الشركات، مؤشرات الالتزام الزمني، واعتماد التقارير التشخيصية.
+            {bi(
+              'متابعة فورية لتدفق طلبات فحص الشركات، مؤشرات الالتزام الزمني، واعتماد التقارير التشخيصية.',
+              'Real-time monitoring of client assessment submissions, SLA compliance, and diagnostic report approvals.'
+            )}
           </p>
         </div>
         <button
@@ -116,7 +120,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
           className="flex items-center gap-2 px-4 py-2 bg-[#222] hover:bg-[#2A2A2A] text-neutral-300 rounded-xl text-xs font-semibold border border-[#333] transition-all self-start sm:self-auto"
         >
           <RefreshCw className="w-3.5 h-3.5 text-[#C6A15B]" />
-          <span>تحديث البيانات</span>
+          <span>{bi('تحديث البيانات', 'Refresh Data')}</span>
         </button>
       </div>
 
@@ -142,7 +146,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
               <div className="flex items-center justify-between mt-4 pt-3 border-t border-[#222] text-xs">
                 <span className="text-neutral-500">{card.sub}</span>
                 <span className="text-[#C6A15B] flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
-                  <span>عرض</span>
+                  <span>{bi('عرض', 'View')}</span>
                   <ArrowUpRight className="w-3.5 h-3.5" />
                 </span>
               </div>
@@ -158,19 +162,21 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-base font-bold text-white flex items-center gap-2">
               <Clock className="w-4 h-4 text-[#C6A15B]" />
-              <span>أحدث طلبات الفحص المقدمة</span>
+              <span>{bi('أحدث طلبات الفحص المقدمة', 'Latest Submitted Assessments')}</span>
             </h2>
             <button
               onClick={() => onNavigate('assessments')}
               className="text-xs text-[#C6A15B] hover:underline"
             >
-              عرض الكل ({kpis.pendingReviews})
+              {bi(`عرض الكل (${formatNumber(kpis.pendingReviews || 0)})`, `View All (${formatNumber(kpis.pendingReviews || 0)})`)}
             </button>
           </div>
 
           <div className="space-y-3 flex-1">
             {recentAssessments.length === 0 ? (
-              <div className="text-center py-8 text-neutral-500 text-xs">لا توجد طلبات فحص جديدة</div>
+              <div className="text-center py-8 text-neutral-500 text-xs">
+                {bi('لا توجد طلبات فحص جديدة', 'No new assessment requests')}
+              </div>
             ) : (
               recentAssessments.map((a: any) => (
                 <div
@@ -180,10 +186,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
                 >
                   <div>
                     <div className="text-xs font-bold text-white">
-                      {a.companyName || a.sectorName || 'طلب فحص جديد'}
+                      {a.companyName || a.sectorName || bi('طلب فحص جديد', 'New Assessment Request')}
                     </div>
                     <div className="text-[11px] text-neutral-400 mt-0.5">
-                      القطاع: {a.sectorName || 'قطاع الأعمال'} • {a.totalAnswersCount} إجابة مدققة
+                      {bi('القطاع:', 'Sector:')} {a.sectorName || bi('قطاع الأعمال', 'Business Sector')} •{' '}
+                      {formatNumber(a.totalAnswersCount || 0)} {bi('إجابة مدققة', 'audited answers')}
                     </div>
                   </div>
                   <div className="text-end">
@@ -191,7 +198,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
                       {a.reviewStage || a.status}
                     </span>
                     <div className="text-[10px] text-neutral-500 mt-1">
-                      {a.createdAt ? new Date(a.createdAt).toLocaleDateString('ar-EG') : ''}
+                      {a.createdAt ? formatDate(a.createdAt) : ''}
                     </div>
                   </div>
                 </div>
@@ -205,19 +212,21 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-base font-bold text-white flex items-center gap-2">
               <LifeBuoy className="w-4 h-4 text-[#C6A15B]" />
-              <span>تذاكر الدعم واستفسارات العملاء</span>
+              <span>{bi('تذاكر الدعم واستفسارات العملاء', 'Support Tickets & Client Inquiries')}</span>
             </h2>
             <button
               onClick={() => onNavigate('tickets')}
               className="text-xs text-[#C6A15B] hover:underline"
             >
-              عرض الكل ({kpis.openTickets})
+              {bi(`عرض الكل (${formatNumber(kpis.openTickets || 0)})`, `View All (${formatNumber(kpis.openTickets || 0)})`)}
             </button>
           </div>
 
           <div className="space-y-3 flex-1">
             {recentTickets.length === 0 ? (
-              <div className="text-center py-8 text-neutral-500 text-xs">لا توجد تذاكر دعم مفتوحة</div>
+              <div className="text-center py-8 text-neutral-500 text-xs">
+                {bi('لا توجد تذاكر دعم مفتوحة', 'No open support tickets')}
+              </div>
             ) : (
               recentTickets.map((t: any) => (
                 <div
@@ -228,19 +237,20 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
                   <div>
                     <div className="text-xs font-bold text-white truncate max-w-xs">{t.subject}</div>
                     <div className="text-[11px] text-neutral-400 mt-0.5">
-                      العميل: {t.customerName || 'عميل'} • رقم التذكرة: {t.ticketNumber}
+                      {bi('العميل:', 'Client:')} {t.customerName || bi('عميل', 'Client')} •{' '}
+                      {bi('رقم التذكرة:', 'Ticket #')}{t.ticketNumber}
                     </div>
                   </div>
                   <div className="text-end">
                     <span className={`inline-block text-[10px] px-2 py-0.5 rounded font-medium ${
-                      t.priority === 'urgent' || t.priority === 'high' 
-                        ? 'bg-red-500/10 text-red-400 border border-red-500/20' 
+                      t.priority === 'urgent' || t.priority === 'high'
+                        ? 'bg-red-500/10 text-red-400 border border-red-500/20'
                         : 'bg-neutral-800 text-neutral-300'
                     }`}>
-                      {t.status === 'open' ? 'قيد الانتظار' : t.status}
+                      {t.status === 'open' ? bi('قيد الانتظار', 'Open') : t.status}
                     </span>
                     <div className="text-[10px] text-neutral-500 mt-1">
-                      {t.createdAt ? new Date(t.createdAt).toLocaleDateString('ar-EG') : ''}
+                      {t.createdAt ? formatDate(t.createdAt) : ''}
                     </div>
                   </div>
                 </div>
@@ -255,13 +265,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-base font-bold text-white flex items-center gap-2">
             <Activity className="w-4 h-4 text-[#C6A15B]" />
-            <span>سجل العمليات والرقابة الإدارية الفوري (Live Audit Log)</span>
+            <span>{bi('سجل العمليات والرقابة الإدارية الفوري (Live Audit Log)', 'Live Operations & Audit Log')}</span>
           </h2>
           <button
             onClick={() => onNavigate('audit')}
             className="text-xs text-[#C6A15B] hover:underline"
           >
-            عرض الأرشيف الكامل
+            {bi('عرض الأرشيف الكامل', 'View Full Archive')}
           </button>
         </div>
 
@@ -271,10 +281,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
               <div className="flex items-center gap-3">
                 <span className="w-2 h-2 rounded-full bg-[#C6A15B]" />
                 <span className="font-mono text-neutral-300 font-semibold">{log.action}</span>
-                <span className="text-neutral-500">بواسطة: {log.userName || 'SYSTEM'}</span>
+                <span className="text-neutral-500">
+                  {bi('بواسطة:', 'By:')} {log.userName || 'SYSTEM'}
+                </span>
               </div>
               <span className="text-neutral-500 text-[11px]">
-                {log.createdAt ? new Date(log.createdAt).toLocaleTimeString('ar-EG') : ''}
+                {log.createdAt ? formatDate(log.createdAt) : ''}
               </span>
             </div>
           ))}

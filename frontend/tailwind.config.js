@@ -36,9 +36,10 @@ export default {
         }
       },
       fontFamily: {
-        sans: ['var(--font-sans)', 'system-ui', 'sans-serif'],
-        heading: ['var(--font-heading)', 'sans-serif'],
-        arabic: ['var(--font-arabic)', 'sans-serif'],
+        sans: ['var(--font-sans)', "'IBM Plex Sans Arabic'", 'system-ui', 'sans-serif'],
+        heading: ['var(--font-heading)', "'IBM Plex Sans Arabic'", 'sans-serif'],
+        arabic: ['var(--font-arabic)', "'IBM Plex Sans Arabic'", 'sans-serif'],
+        mono: ["'IBM Plex Sans Arabic'", 'sans-serif'],
       },
       backgroundImage: {
         'gold-metallic': 'linear-gradient(135deg, #dfba73 0%, #c5a880 50%, #997e54 100%)',

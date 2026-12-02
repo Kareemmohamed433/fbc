@@ -1,20 +1,16 @@
 import React, { useEffect, useState } from 'react';
-import { 
-  ShieldCheck, 
-  CheckCircle2, 
-  CreditCard, 
-  Calendar, 
-  Clock, 
-  Sparkles, 
+import {
+  CheckCircle2,
+  CreditCard,
   AlertCircle,
   RefreshCw,
-  Building2,
-  DollarSign
 } from 'lucide-react';
 import { subscriptionApi } from '../../services/api';
+import { useLanguage } from '../../contexts/LanguageContext';
 import { Subscription, SubscriptionPlan } from '../../types';
 
 export const SubscriptionPage: React.FC = () => {
+  const { lang, bi, formatDate, formatNumber } = useLanguage();
   const [subscription, setSubscription] = useState<Subscription | null>(null);
   const [plans, setPlans] = useState<SubscriptionPlan[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
@@ -36,7 +32,7 @@ export const SubscriptionPage: React.FC = () => {
       const plansRes = await subscriptionApi.getPlans(countryId);
       setPlans(plansRes.plans);
     } catch (err: any) {
-      setErrorMessage(err.message || 'فشل تحميل بيانات الاشتراك');
+      setErrorMessage(err.message || bi('فشل تحميل بيانات الاشتراك', 'Failed to load subscription details'));
     } finally {
       setIsLoading(false);
     }
@@ -52,10 +48,10 @@ export const SubscriptionPage: React.FC = () => {
         paymentMethod: 'card'
       });
       setSubscription(res.subscription);
-      setSuccessMessage('تم تأكيد السداد وتفعيل اشتراكك بنجاح!');
+      setSuccessMessage(bi('تم تأكيد السداد وتفعيل اشتراكك بنجاح!', 'Payment confirmed and subscription activated!'));
       setTimeout(() => setSuccessMessage(null), 4000);
     } catch (err: any) {
-      setErrorMessage(err.message || 'فشل تأكيد عملية الدفع');
+      setErrorMessage(err.message || bi('فشل تأكيد عملية الدفع', 'Payment confirmation failed'));
     } finally {
       setIsProcessing(false);
     }
@@ -69,16 +65,15 @@ export const SubscriptionPage: React.FC = () => {
         planId,
         countryId: subscription?.countryId || 'EG'
       });
-      // Confirm right away for seamless client onboarding
       const confirmRes = await subscriptionApi.confirmPayment({
         subscriptionId: res.subscription.id,
         paymentMethod: 'card'
       });
       setSubscription(confirmRes.subscription);
-      setSuccessMessage('تم تجديد الباقة وتفعيل الاشتراك بنجاح!');
+      setSuccessMessage(bi('تم تجديد الباقة وتفعيل الاشتراك بنجاح!', 'Plan renewed and subscription activated!'));
       setTimeout(() => setSuccessMessage(null), 4000);
     } catch (err: any) {
-      setErrorMessage(err.message || 'فشل تجديد الاشتراك');
+      setErrorMessage(err.message || bi('فشل تجديد الاشتراك', 'Failed to renew subscription'));
     } finally {
       setIsProcessing(false);
     }
@@ -88,7 +83,9 @@ export const SubscriptionPage: React.FC = () => {
     return (
       <div className="flex flex-col items-center justify-center min-h-[400px]">
         <div className="w-10 h-10 border-2 border-[#dfba73] border-t-transparent rounded-full animate-spin mb-4" />
-        <p className="text-sm font-mono text-[#dfba73]">جاري تحميل تفاصيل باقتك واشتراكك...</p>
+        <p className="text-sm font-mono text-[#dfba73]">
+          {bi('جاري تحميل تفاصيل باقتك واشتراكك...', 'Loading subscription details...')}
+        </p>
       </div>
     );
   }
@@ -98,13 +95,16 @@ export const SubscriptionPage: React.FC = () => {
       {/* Header */}
       <div className="rounded-2xl p-6 sm:p-8 bg-[#191919] border border-[var(--border-subtle)]">
         <span className="text-xs font-mono text-[#dfba73] tracking-widest uppercase">
-          إدارة باقات النمو التجاري
+          {bi('إدارة باقات النمو التجاري', 'BUSINESS GROWTH PLANS')}
         </span>
         <h1 className="text-2xl sm:text-3xl font-extrabold text-ivory-100 font-heading mt-1">
-          تفاصيل الاشتراك والباقة الحالية
+          {bi('تفاصيل الاشتراك والباقة الحالية', 'Subscription & Current Plan Details')}
         </h1>
         <p className="text-xs sm:text-sm text-ivory-300 mt-2 max-w-2xl leading-relaxed">
-          تمنحك باقة F.B.C وصولاً حصرياً لمنظومة CGI-OS™ لتشخيص تسرب الإيرادات، وتتبع مؤشرات الأداء، واستشارات النمو التجاري المستدام.
+          {bi(
+            'تمنحك باقة F.B.C وصولاً حصرياً لمنظومة CGI-OS™ لتشخيص تسرب الإيرادات، وتتبع مؤشرات الأداء، واستشارات النمو التجاري المستدام.',
+            'Your F.B.C plan grants exclusive access to the CGI-OS™ revenue leakage diagnostic system, KPI tracking, and sustainable growth advisory.'
+          )}
         </p>
       </div>
 
@@ -128,26 +128,32 @@ export const SubscriptionPage: React.FC = () => {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[var(--border-subtle)] pb-4">
             <div>
               <div className="flex items-center gap-2 mb-1">
-                <span className="text-xs font-mono text-[#dfba73]">الباقة المفعلة حالياً</span>
+                <span className="text-xs font-mono text-[#dfba73]">
+                  {bi('الباقة المفعلة حالياً', 'Current Active Plan')}
+                </span>
                 {subscription.status === 'active' ? (
                   <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
-                    نشط ومفعّل
+                    {bi('نشط ومفعّل', 'Active')}
                   </span>
                 ) : (
                   <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30">
-                    في انتظار السداد
+                    {bi('في انتظار السداد', 'Pending Payment')}
                   </span>
                 )}
               </div>
               <h2 className="text-xl sm:text-2xl font-bold text-ivory-100 font-heading">
-                {subscription.plan?.nameAr || 'جلسة التشخيص التجاري'}
+                {lang === 'en'
+                  ? (subscription.plan?.nameEn || subscription.plan?.nameAr || 'Business Diagnostic Session')
+                  : (subscription.plan?.nameAr || 'جلسة التشخيص التجاري')}
               </h2>
             </div>
 
             <div className="text-start sm:text-end">
-              <span className="text-xs text-ivory-400 block font-mono">قيمة الباقة الرسمية</span>
+              <span className="text-xs text-ivory-400 block font-mono">
+                {bi('قيمة الباقة الرسمية', 'Official Plan Amount')}
+              </span>
               <span className="text-2xl font-extrabold text-gold-gradient font-mono">
-                {subscription.pricePaid.toLocaleString()} {subscription.currencySymbol || subscription.currencyCode}
+                {formatNumber(subscription.pricePaid)} {subscription.currencySymbol || subscription.currencyCode}
               </span>
             </div>
           </div>
@@ -155,30 +161,40 @@ export const SubscriptionPage: React.FC = () => {
           {/* Details Grid */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
             <div className="p-4 rounded-xl bg-[#101010] border border-[var(--border-subtle)]">
-              <span className="text-[11px] text-ivory-400 block font-mono">قطاع النشاط</span>
+              <span className="text-[11px] text-ivory-400 block font-mono">
+                {bi('قطاع النشاط', 'Business Sector')}
+              </span>
               <span className="text-xs font-bold text-ivory-100 mt-1 block">
-                {subscription.sectorName || 'قطاع معتمد'}
+                {subscription.sectorName || bi('قطاع معتمد', 'Certified Sector')}
               </span>
             </div>
 
             <div className="p-4 rounded-xl bg-[#101010] border border-[var(--border-subtle)]">
-              <span className="text-[11px] text-ivory-400 block font-mono">الدولة والعملة</span>
+              <span className="text-[11px] text-ivory-400 block font-mono">
+                {bi('الدولة والعملة', 'Country & Currency')}
+              </span>
               <span className="text-xs font-bold text-ivory-100 mt-1 block">
                 {subscription.countryName} ({subscription.currencyCode})
               </span>
             </div>
 
             <div className="p-4 rounded-xl bg-[#101010] border border-[var(--border-subtle)]">
-              <span className="text-[11px] text-ivory-400 block font-mono">تاريخ الانتهاء</span>
+              <span className="text-[11px] text-ivory-400 block font-mono">
+                {bi('تاريخ الانتهاء', 'Expiration Date')}
+              </span>
               <span className="text-xs font-bold text-ivory-100 mt-1 block">
-                {subscription.endDate ? subscription.endDate.slice(0, 10) : 'فور تأكيد السداد'}
+                {subscription.endDate
+                  ? formatDate(subscription.endDate)
+                  : bi('فور تأكيد السداد', 'Upon payment confirmation')}
               </span>
             </div>
 
             <div className="p-4 rounded-xl bg-[#101010] border border-[var(--border-subtle)]">
-              <span className="text-[11px] text-ivory-400 block font-mono">الأيام المتبقية</span>
+              <span className="text-[11px] text-ivory-400 block font-mono">
+                {bi('الأيام المتبقية', 'Remaining Days')}
+              </span>
               <span className="text-base font-extrabold text-[#dfba73] font-mono mt-0.5 block">
-                {subscription.remainingDays} يوم
+                {formatNumber(subscription.remainingDays)} {bi('يوم', 'days')}
               </span>
             </div>
           </div>
@@ -187,7 +203,10 @@ export const SubscriptionPage: React.FC = () => {
           {subscription.status === 'pending' && (
             <div className="p-4 rounded-xl bg-amber-950/20 border border-amber-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="text-xs text-amber-200">
-                حسابك بانتظار تأكيد سداد الباقة لتتمكن من تسليم نموذج الفحص والحصول على التقرير التنفيذي.
+                {bi(
+                  'حسابك بانتظار تأكيد سداد الباقة لتتمكن من تسليم نموذج الفحص والحصول على التقرير التنفيذي.',
+                  'Your account is awaiting payment confirmation to submit the assessment and receive your executive report.'
+                )}
               </div>
 
               <button
@@ -197,7 +216,11 @@ export const SubscriptionPage: React.FC = () => {
                 className="btn-primary-gold px-6 py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-2 shrink-0 shadow-sm"
               >
                 <CreditCard className="w-4 h-4 text-[#070709]" />
-                <span>{isProcessing ? 'جاري التأكيد...' : 'تأكيد السداد وتفعيل الباقة'}</span>
+                <span>
+                  {isProcessing
+                    ? bi('جاري التأكيد...', 'Confirming...')
+                    : bi('تأكيد السداد وتفعيل الباقة', 'Confirm Payment & Activate')}
+                </span>
               </button>
             </div>
           )}
@@ -207,7 +230,10 @@ export const SubscriptionPage: React.FC = () => {
       {/* Available Plans for Upgrade or Renewal */}
       <div className="space-y-4">
         <h3 className="text-lg font-bold text-ivory-100 font-heading">
-          باقات F.B.C المتاحة في دولتك ({subscription?.countryName || 'مصر'})
+          {bi(
+            `باقات F.B.C المتاحة في دولتك (${subscription?.countryName || 'مصر'})`,
+            `Available F.B.C Plans in Your Country (${subscription?.countryName || 'Egypt'})`
+          )}
         </h3>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -217,10 +243,10 @@ export const SubscriptionPage: React.FC = () => {
             const symbol = p.pricing?.currencySymbol || p.pricing?.currencyCode || '';
 
             return (
-              <div 
+              <div
                 key={p.id}
                 className={`rounded-2xl p-6 bg-[#191919] border transition-all flex flex-col justify-between space-y-6 ${
-                  isCurrentPlan 
+                  isCurrentPlan
                     ? 'border-[#dfba73] shadow-gold-sm bg-gradient-to-b from-[#191919] to-[#131317]'
                     : 'border-[var(--border-subtle)] hover:border-[#dfba73]/40'
                 }`}
@@ -228,25 +254,25 @@ export const SubscriptionPage: React.FC = () => {
                 <div className="space-y-4">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-mono text-[#dfba73] font-semibold">
-                      صلاحية {p.durationDays} يوماً
+                      {bi(`صلاحية ${formatNumber(p.durationDays)} يوماً`, `${formatNumber(p.durationDays)} Days Validity`)}
                     </span>
                     {isCurrentPlan && (
                       <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#dfba73] text-[#070709]">
-                        باقتك الحالية
+                        {bi('باقتك الحالية', 'Current Plan')}
                       </span>
                     )}
                   </div>
 
                   <h4 className="text-base font-bold text-ivory-100 font-heading">
-                    {p.nameAr}
+                    {lang === 'en' ? (p.nameEn || p.nameAr) : p.nameAr}
                   </h4>
 
                   <div className="text-2xl font-extrabold text-gold-gradient font-mono">
-                    {price.toLocaleString()} <span className="text-xs text-ivory-300 font-sans">{symbol}</span>
+                    {formatNumber(price)} <span className="text-xs text-ivory-300 font-sans">{symbol}</span>
                   </div>
 
                   <p className="text-xs text-ivory-300 leading-relaxed">
-                    {p.descriptionAr}
+                    {lang === 'en' ? (p.descriptionEn || p.descriptionAr) : p.descriptionAr}
                   </p>
 
                   {/* Features list */}
@@ -271,7 +297,11 @@ export const SubscriptionPage: React.FC = () => {
                   }`}
                 >
                   <RefreshCw className={`w-3.5 h-3.5 ${isProcessing ? 'animate-spin' : ''}`} />
-                  <span>{isCurrentPlan ? 'مفعلة حالياً' : 'اختيار هذه الباقة'}</span>
+                  <span>
+                    {isCurrentPlan
+                      ? bi('مفعلة حالياً', 'Currently Active')
+                      : bi('اختيار هذه الباقة', 'Select This Plan')}
+                  </span>
                 </button>
               </div>
             );

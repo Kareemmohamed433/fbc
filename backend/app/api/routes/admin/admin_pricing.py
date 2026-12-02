@@ -7,6 +7,7 @@ from app.models.subscription_plan import SubscriptionPlan, PlanCountryPrice
 from app.models.country import Country
 from app.models.currency import Currency
 from app.models.audit_log import AuditLog
+from app.services.public_knowledge_service import PublicKnowledgeService
 
 admin_pricing_bp = Blueprint('admin_pricing', __name__)
 
@@ -99,6 +100,7 @@ def create_plan():
         ip_address=request.remote_addr
     )
     db.session.commit()
+    PublicKnowledgeService.invalidate_cache()
 
     return jsonify({'message': 'تم إنشاء الخطة بنجاح', 'plan': plan.to_dict()}), 201
 
@@ -153,6 +155,7 @@ def update_plan(plan_id):
                     pcp.is_available = bool(p_info['isAvailable'])
 
     db.session.commit()
+    PublicKnowledgeService.invalidate_cache()
     return jsonify({'message': 'تم تحديث الخطة بنجاح', 'plan': plan.to_dict()}), 200
 
 @admin_pricing_bp.route('/plans/<plan_id>/toggle-status', methods=['PUT'])
@@ -166,6 +169,7 @@ def toggle_plan_status(plan_id):
 
     plan.is_active = not plan.is_active
     db.session.commit()
+    PublicKnowledgeService.invalidate_cache()
     return jsonify({
         'message': f"تم {'تفعيل' if plan.is_active else 'تعطيل'} الخطة بنجاح",
         'isActive': plan.is_active

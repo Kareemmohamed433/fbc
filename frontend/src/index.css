@@ -21,13 +21,14 @@
   --border-subtle: rgba(197, 168, 128, 0.18);
   --border-hover: rgba(223, 186, 115, 0.45);
 
-  /* Fonts */
-  --font-en: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --font-ar: 'IBM Plex Sans Arabic', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  /* Fonts - IBM Plex Sans Arabic as the single global font for both Arabic and English */
+  --font-ibm-plex: 'IBM Plex Sans Arabic', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-en: var(--font-ibm-plex);
+  --font-ar: var(--font-ibm-plex);
   
-  --font-sans: var(--font-en);
-  --font-heading: var(--font-en);
-  --font-arabic: var(--font-ar);
+  --font-sans: var(--font-ibm-plex);
+  --font-heading: var(--font-ibm-plex);
+  --font-arabic: var(--font-ibm-plex);
 
   /* Weights */
   --font-weight-regular: 400;
@@ -79,32 +80,33 @@
     background-color: var(--bg-main);
   }
   
+  /* Global Typography - IBM Plex Sans Arabic for BOTH Arabic and English */
+  html,
   body {
     background-color: var(--bg-main);
     color: var(--text-main);
+    font-family: var(--font-ibm-plex);
     font-weight: var(--font-weight-regular);
     overflow-x: hidden;
   }
 
-  /* English Language Typography - Plus Jakarta Sans */
   html[lang="en"],
   html[lang="en"] body {
-    font-family: var(--font-en);
-    letter-spacing: -0.015em;
+    font-family: var(--font-ibm-plex);
+    letter-spacing: -0.01em;
   }
 
-  /* Arabic Language Typography - IBM Plex Sans Arabic */
   html[lang="ar"],
   html[lang="ar"] body {
-    font-family: var(--font-ar);
+    font-family: var(--font-ibm-plex);
     letter-spacing: 0 !important;
     line-height: 1.65;
   }
 
-  /* Headings Typography */
+  /* Headings Typography - IBM Plex Sans Arabic Bold (700) / SemiBold (600) */
   h1, h2, h3, h4, h5, h6,
   .font-heading {
-    font-family: var(--font-heading);
+    font-family: var(--font-ibm-plex);
     font-weight: var(--font-weight-bold);
     color: var(--text-main);
   }
@@ -112,8 +114,8 @@
   html[lang="en"] h1,
   html[lang="en"] h2,
   html[lang="en"] h3 {
-    letter-spacing: -0.02em;
-    line-height: 1.15;
+    letter-spacing: -0.015em;
+    line-height: 1.2;
     text-transform: uppercase;
   }
 
@@ -128,6 +130,7 @@
 
   /* Body Paragraphs & Text Elements */
   p, li, span, input, textarea, select, button {
+    font-family: var(--font-ibm-plex);
     font-weight: var(--font-weight-regular);
     font-size: var(--font-size-body);
   }
@@ -164,10 +167,26 @@
     line-height: 1.6;
   }
 
-  /* Buttons & CTAs */
+  /* Buttons & CTAs - Medium (500) */
   button, .btn {
-    font-family: inherit;
-    font-weight: var(--font-weight-semibold);
+    font-family: var(--font-ibm-plex);
+    font-weight: var(--font-weight-medium);
+  }
+
+  /* Universal Single Font Enforcement - IBM Plex Sans Arabic */
+  *,
+  *::before,
+  *::after {
+    font-family: var(--font-ibm-plex);
+  }
+
+  code, kbd, samp, pre, .font-mono {
+    font-family: var(--font-ibm-plex);
+  }
+
+  /* Form & Table Elements */
+  input, select, textarea, table, th, td {
+    font-family: var(--font-ibm-plex);
   }
 
   /* Custom scrollbar */
@@ -497,5 +516,29 @@ bdi, .isolate-ltr {
 
 .chart-screen-glow {
   animation: chartPulse 4s ease-in-out infinite;
+}
+
+@keyframes introParticleFloat {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0.25;
+  }
+  50% {
+    transform: translate3d(0, -14px, 0) scale(1.15);
+    opacity: 0.72;
+  }
+}
+
+.intro-particle {
+  animation: introParticleFloat 5.5s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .intro-particle,
+  .ai-breathing-glow,
+  .chart-screen-glow {
+    animation: none !important;
+  }
 }
 

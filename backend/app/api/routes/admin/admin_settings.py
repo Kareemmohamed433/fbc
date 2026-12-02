@@ -70,6 +70,8 @@ def update_settings():
         ip_address=request.remote_addr
     )
     db.session.commit()
+    from app.services.public_knowledge_service import PublicKnowledgeService
+    PublicKnowledgeService.invalidate_cache()
 
     return jsonify({'message': 'تم تحديث إعدادات النظام بنجاح'}), 200
 
